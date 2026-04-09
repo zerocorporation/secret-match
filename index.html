@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secret Match - Temukan Jodohmu Secara Anonim</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/fontsource-poppins@5/index.css" rel="stylesheet">
+    <style>
+        * { font-family: 'Poppins', sans-serif; }
+        body { overflow-x: hidden; }
+
+        .gradient-bg {
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+        }
+        .gradient-accent {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .gradient-rose {
+            background: linear-gradient(135deg, #f43f5e 0%, #ec4899 50%, #a855f7 100%);
+        }
+        .glass {
+            background: rgba(255,255,255,0.06);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .glass-light {
+            background: rgba(255,255,255,0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+
+        .heartbeat {
+            animation: heartbeat 1.5s ease-in-out infinite;
+        }
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            14% { transform: scale(1.15); }
+            28% { transform: scale(1); }
+            42% { transform: scale(1.1); }
+            70% { transform: scale(1); }
+        }
+
+        .float-heart {
+            position: fixed;
+            pointer-events: none;
+            animation: floatUp 2s ease-out forwards;
+            z-index: 9999;
+        }
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+            100% { opacity: 0; transform: translateY(-400px) scale(0.3) rotate(45deg); }
+        }
+
+        .match-reveal {
+            animation: matchReveal 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes matchReveal {
+            0% { transform: scale(0) rotate(-15deg); opacity: 0; }
+            60% { transform: scale(1.08) rotate(2deg); }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.4s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .slide-up {
+            animation: slideUp 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .pulse-ring {
+            animation: pulseRing 2s ease-out infinite;
+        }
+        @keyframes pulseRing {
+            0% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.4); }
+            70% { box-shadow: 0 0 0 15px rgba(244, 63, 94, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0); }
+        }
+
+        .confetti-piece {
+            position: fixed;
+            z-index: 10000;
+            pointer-events: none;
+        }
+        @keyframes confettiFall {
+            0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+
+        .match-card {
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .match-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(244, 63, 94, 0.2);
+        }
+
+        .tag-pill {
+            transition: all 0.25s;
+            cursor: pointer;
+        }
+        .tag-pill.selected {
+            background: linear-gradient(135deg, #f43f5e, #a855f7);
+            border-color: transparent;
+            color: white;
+            box-shadow: 0 4px 12px rgba(244, 63, 94, 0.3);
+        }
+
+        .chat-bubble-me {
+            border-radius: 18px 18px 4px 18px;
+            background: linear-gradient(135deg, #f43f5e, #a855f7);
+        }
+        .chat-bubble-them {
+            border-radius: 18px 18px 18px 4px;
+        }
+
+        .nav-item.active .nav-icon {
+            stroke: #f43f5e;
+        }
+        .nav-item.active .nav-label {
+            color: #f43f5e;
+        }
+
+        .typing-dot {
+            animation: typingBounce 1.4s infinite;
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #6b7280;
+            margin: 0 2px;
+        }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typingBounce {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-6px); }
+        }
+
+        .expiry-bar {
+            height: 3px;
+            border-radius: 2px;
+            transition: width 1s linear;
+        }
+
+        .btn-bounce:active {
+            transform: scale(0.96);
+        }
+
+        .token-display {
+            font-family: monospace;
+            letter-spacing: 2px;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.25);
+        }
+
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+
+        .shimmer {
+            background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.05) 50%, transparent 100%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+
+        .room-card {
+            transition: all 0.3s;
+        }
+        .room-card:hover {
+            border-color: rgba(244, 63, 94, 0.3);
+        }
+        .room-card.expired {
+            opacity: 0.5;
+        }
+
+        .matching-spinner {
+            animation: matchSpin 3s ease-in-out infinite;
+        }
+        @keyframes matchSpin {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            50% { transform: rotate(180deg) scale(1.1); }
+        }
+    </style>
+</head>
+<body class="bg-[#0a0a1a] text-white min-h-screen">
+
+    <div id="app" class="max-w-lg mx-auto min-h-screen relative">
+
+        <!-- ==================== TOKEN SCREEN ==================== -->
+        <div id="tokenScreen" class="min-h-screen flex flex-col items-center justify-center p-6 gradient-bg relative overflow-hidden">
+            <div class="absolute inset-0" style="background: radial-gradient(circle at 20% 30%, rgba(102,126,234,0.15) 0%, transparent 50%), radial-gradient(circle at 80% 70%, rgba(168,85,247,0.12) 0%, transparent 50%);"></div>
+
+            <div class="relative z-10 text-center max-w-sm w-full">
+                <div class="mb-8 heartbeat">
+                    <svg class="w-20 h-20 mx-auto text-rose-400 drop-shadow-lg" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                    </svg>
+                </div>
+
+                <h1 class="text-4xl font-extrabold mb-2">Secret Match</h1>
+                <p class="text-white/50 mb-10">Temukan jodohmu secara anonim</p>
+
+                <div class="glass rounded-2xl p-6 mb-8">
+                    <p class="text-sm text-white/60 mb-3">Token Anonim Kamu</p>
+                    <div class="token-display bg-black/30 rounded-xl py-3 px-4 text-lg text-purple-300 mb-3 break-all" id="myTokenDisplay">
+                        Generating...
+                    </div>
+                    <button onclick="copyToken()" class="text-xs text-purple-400 hover:text-purple-300 transition flex items-center justify-center gap-1 mx-auto">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+                        Salin Token
+                    </button>
+                </div>
+
+                <div id="profileSetupArea" class="space-y-4 w-full">
+                    <button onclick="showProfileSetup()" class="btn-bounce w-full py-4 gradient-rose text-white font-bold rounded-2xl text-lg shadow-xl hover:opacity-90 transition-all">
+                        ✨ Isi Profil & Mulai Matching
+                    </button>
+                    <p class="text-xs text-white/30">Token ini identitasmu. Simpan baik-baik!</p>
+                </div>
+
+                <div id="profileReadyArea" class="hidden space-y-4 w-full">
+                    <button onclick="showDashboard()" class="btn-bounce w-full py-4 gradient-rose text-white font-bold rounded-2xl text-lg shadow-xl hover:opacity-90 transition-all">
+                        🔍 Buka Dashboard
+                    </button>
+                    <p class="text-xs text-white/30">Profil sudah lengkap. Selamat matching!</p>
+                </div>
+            </div>
+
+            <div class="absolute top-10 left-10 text-white/5 text-3xl animate-bounce" style="animation-delay: 0s;">💜</div>
+            <div class="absolute top-24 right-12 text-white/5 text-2xl animate-bounce" style="animation-delay: 1s;">✨</div>
+            <div class="absolute bottom-32 left-16 text-white/5 text-2xl animate-bounce" style="animation-delay: 0.5s;">🔮</div>
+        </div>
+
+        <!-- ==================== PROFILE SETUP ==================== -->
+        <div id="profileSetupScreen" class="hidden min-h-screen p-6 gradient-bg relative">
+            <button onclick="showTokenScreen()" class="absolute top-6 left-6 text-white/60 hover:text-white z-10 transition">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+
+            <div class="pt-14 pb-6">
+                <h2 class="text-2xl font-bold mb-1">Buat Profilmu 🌟</h2>
+                <p class="text-white/50 text-sm">Isi dengan jujur untuk matching yang akurat</p>
+            </div>
+
+            <form onsubmit="saveProfile(event)" class="space-y-5 max-w-md mx-auto">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-white/60 mb-1.5 uppercase tracking-wider">Nama Panggilan</label>
+                        <input type="text" id="profName" required placeholder="Anonim" maxlength="20" class="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-white/30">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-white/60 mb-1.5 uppercase tracking-wider">Umur</label>
+                        <input type="number" id="profAge" required min="17" max="99" placeholder="25" class="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-white/30">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-white/60 mb-1.5 uppercase tracking-wider">Gender</label>
+                    <div class="flex gap-3">
+                        <label class="flex-1 cursor-pointer">
+                            <input type="radio" name="profGender" value="pria" class="hidden peer">
+                            <div class="peer-checked:border-purple-500 peer-checked:bg-purple-500/20 border border-white/10 rounded-xl py-3 text-center transition hover:border-white/30">
+                                <div class="text-2xl mb-1">👨</div>
+                                <div class="text-sm">Pria</div>
+                            </div>
+                        </label>
+                        <label class="flex-1 cursor-pointer">
+                            <input type="radio" name="profGender" value="wanita" class="hidden peer">
+                            <div class="peer-checked:border-rose-500 peer-checked:bg-rose-500/20 border border-white/10 rounded-xl py-3 text-center transition hover:border-white/30">
+                                <div class="text-2xl mb-1">👩</div>
+                                <div class="text-sm">Wanita</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-white/60 mb-1.5 uppercase tracking-wider">Lokasi <span class="text-white/30">(bebas, misal: Jakarta, Bandung, dll)</span></label>
+                    <input type="text" id="profLocation" required placeholder="Kota atau daerahmu" class="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-white/30">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-white/60 mb-1.5 uppercase tracking-wider">Minat / Hobi <span class="text-white/30">(pilih minimal 3)</span></label>
+                    <div class="flex flex-wrap gap-2" id="interestContainer">
+                        <div class="tag-pill px-3 py-1.5 rounded-full text-sm border border-white/15 text-white/50" data-interest="traveling" onclick="toggleInterest(this)">✈️ Traveling</div>
+                        <div class="tag-pill px-3 py-1.5 rounded-full text-sm border border-white/15 text-white/50" data-interest="memasak" onclick="toggleInterest(this)">🍳 Memasak</div>
+                        <div class="tag-pill px-3 py-1.5 rounded-full text-sm border border-white/15 text-white/50" data-interest="membaca" onclick="toggleInterest(this)">📚 Membaca</div>
+                        <div class="tag-pill px-3 py-1.5 rounded-full text-sm border border-white/15 text-white/50" data-interest="olahraga" onclick="toggleInterest(this)">🏃 Olahraga</div>
+                        <div class="tag-pill px-3 py-1.5 rounded-full text-sm border border-white/15 text-white/50" data-interest="musik" onclick="toggleInterest(this)">🎵 Musik</div>
+                        <div class="tag-pill px-3 py-1.5 rounded-full text-sm border border-white/15 text-white/50" data-interest="fotografi" onclick="toggleInterest(this)">📸 Fotografi</div>
+                        <div class="tag-pill px-3 py-1.5 rounded-full text-sm border border-white/15 text-white/50" data-interest="film" onclick="toggleInterest(this)">🎬 Film/Series</div>
+                        <div class="tag-pill px-3 py-1.5 rounded-full text-sm border border-white/15 text-white/50" data-interest="gaming" onclick="toggleInterest(this)">🎮 Gaming</div>
+                        <div class="tag-pill px-3 py-1.5 rounded-full text-sm border border-white/15 text-white/50" data-interest="seni" onclick="toggleInterest(this)">🎨 Seni/Desain</div>
+                        <div class="tag-pill px-3 py-1.5 rounded-full text-sm border border-white/15 text-white/50" data-interest="kuliner" onclick="toggleInterest(this)">🍕 Kuliner</div>
+                        <div class="tag-pill px-3 py-1.5 rounded-full text-sm border border-white/15 text-white/50" data-interest="tech" onclick="toggleInterest(this)">💻 Teknologi</div>
+                        <div class="tag-pill px-3 py-1.5 rounded-full text-sm border border-white/15 text-white/50" data-interest="alam" onclick="toggleInterest(this)">🏕️ Alam/Outdoor</div>
+                    </div>
+                    <p class="text-xs text-white/30 mt-2"><span id="interestCount">0</span> dipilih</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-white/60 mb-1.5 uppercase tracking-wider">Durasi Chat</label>
+                    <div class="flex gap-3">
+                        <label class="flex-1 cursor-pointer">
+                            <input type="radio" name="chatDuration" value="24" class="hidden peer">
+                            <div class="peer-checked:border-purple-500 peer-checked:bg-purple-500/20 border border-white/10 rounded-xl py-3 text-center transition hover:border-white/30">
+                                <div class="text-lg mb-0.5">⏰</div>
+                                <div class="text-sm font-semibold">24 Jam</div>
+                            </div>
+                        </label>
+                        <label class="flex-1 cursor-pointer">
+                            <input type="radio" name="chatDuration" value="72" class="hidden peer">
+                            <div class="peer-checked:border-purple-500 peer-checked:bg-purple-500/20 border border-white/10 rounded-xl py-3 text-center transition hover:border-white/30">
+                                <div class="text-lg mb-0.5">📅</div>
+                                <div class="text-sm font-semibold">3 Hari</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-white/60 mb-1.5 uppercase tracking-wider">Bio Singkat</label>
+                    <textarea id="profBio" rows="2" placeholder="Ceritakan sedikit tentang dirimu..." maxlength="150" class="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-white/30 resize-none"></textarea>
+                </div>
+
+                <button type="submit" class="btn-bounce w-full py-4 gradient-rose text-white font-bold rounded-2xl text-lg shadow-xl mt-4">
+                    💾 Simpan Profil
+                </button>
+            </form>
+        </div>
+
+        <!-- ==================== DASHBOARD ==================== -->
+        <div id="dashboardScreen" class="hidden min-h-screen pb-24 gradient-bg relative">
+            <header class="sticky top-0 z-40 glass">
+                <div class="px-4 py-3 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-6 h-6 text-rose-400" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                        </svg>
+                        <span class="text-lg font-bold">Secret Match</span>
+                    </div>
+                    <button onclick="showMyProfile()" class="w-9 h-9 rounded-full bg-gradient-to-br from-purple-500 to-rose-500 flex items-center justify-center text-sm font-bold pulse-ring" id="dashAvatar">A</button>
+                </div>
+            </header>
+
+            <!-- Matching Section -->
+            <div class="px-4 pt-6">
+                <div class="text-center mb-6">
+                    <h2 class="text-xl font-bold mb-1">Cari Jodoh 🔮</h2>
+                    <p class="text-white/40 text-sm">Temukan orang yang cocok denganmu</p>
+                </div>
+
+                <div class="flex justify-center mb-8">
+                    <div id="matchButtonArea" class="relative">
+                        <button onclick="findMatch()" class="btn-bounce w-36 h-36 rounded-full gradient-rose flex flex-col items-center justify-center shadow-2xl hover:opacity-90 transition-all relative z-10">
+                            <svg class="w-10 h-10 mb-1" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                            </svg>
+                            <span class="text-sm font-bold">MATCH!</span>
+                        </button>
+                        <div id="matchPulse" class="absolute inset-0 rounded-full gradient-rose opacity-20 hidden" style="animation: pulseRing 2s ease-out infinite;"></div>
+                    </div>
+                </div>
+
+                <div id="matchingStatus" class="text-center mb-6 hidden">
+                    <div class="matching-spinner inline-block text-3xl mb-2">🔮</div>
+                    <p class="text-white/60 text-sm">Mencari kecocokan...</p>
+                </div>
+
+                <!-- Match Results -->
+                <div id="matchResults" class="hidden space-y-3">
+                    <h3 class="text-lg font-bold flex items-center gap-2">
+                        <span class="text-rose-400">💕</span> Kecocokan Ditemukan!
+                        <span class="text-xs font-normal text-white/40" id="matchResultCount"></span>
+                    </h3>
+                    <div id="matchResultsList" class="space-y-3"></div>
+                    <button onclick="findMatch()" class="w-full py-3 glass rounded-xl text-sm font-semibold hover:bg-white/10 transition">
+                        🔄 Cari Lagi
+                    </button>
+                </div>
+
+                <div id="noMatchResult" class="hidden text-center py-8">
+                    <div class="text-5xl mb-3">🤷</div>
+                    <h3 class="text-lg font-bold mb-2">Belum Ada Kecocokan</h3>
+                    <p class="text-white/40 text-sm mb-4">Coba perluas minatmu atau ganti lokasi</p>
+                    <button onclick="showProfileSetup()" class="px-6 py-2 gradient-rose rounded-xl text-sm font-semibold">Edit Profil</button>
+                </div>
+            </div>
+
+            <!-- Stats -->
+            <div class="px-4 mt-8">
+                <div class="glass rounded-2xl p-5">
+                    <h3 class="text-sm font-semibold text-white/60 mb-4 uppercase tracking-wider">Statistik</h3>
+                    <div class="grid grid-cols-3 gap-4 text-center">
+                        <div>
+                            <div class="text-2xl font-bold text-purple-400" id="statMatches">0</div>
+                            <div class="text-xs text-white/40">Total Match</div>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-bold text-rose-400" id="statRooms">0</div>
+                            <div class="text-xs text-white/40">Room Aktif</div>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-bold text-emerald-400" id="statMessages">0</div>
+                            <div class="text-xs text-white/40">Pesan Terkirim</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== MY ROOMS ==================== -->
+        <div id="roomsScreen" class="hidden min-h-screen pb-24 gradient-bg relative">
+            <header class="sticky top-0 z-40 glass">
+                <div class="px-4 py-3 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <button onclick="showDashboard()" class="p-2 -ml-2 hover:bg-white/5 rounded-full transition">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                        </button>
+                        <span class="text-lg font-bold">Room Chat</span>
+                    </div>
+                </div>
+            </header>
+
+            <div class="px-4 pt-6">
+                <div id="roomsList" class="space-y-4">
+                    <!-- Rooms rendered here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== CHAT ROOM ==================== -->
+        <div id="chatScreen" class="hidden fixed inset-0 z-50 bg-[#0a0a1a] flex flex-col">
+            <div class="glass flex items-center gap-3 px-4 py-3 flex-shrink-0">
+                <button onclick="closeChatRoom()" class="p-2 -ml-2 hover:bg-white/5 rounded-full transition">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                </button>
+                <div class="flex-1 min-w-0">
+                    <h3 class="font-bold truncate" id="chatPartnerName">Partner</h3>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-emerald-400" id="chatRoomExpiry">Room aktif</span>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <div class="text-xs text-white/40">Sisa waktu</div>
+                    <div class="text-sm font-bold text-rose-400" id="chatTimer">--:--:--</div>
+                </div>
+            </div>
+
+            <!-- Expiry progress bar -->
+            <div class="h-[3px] bg-white/5">
+                <div class="expiry-bar gradient-rose" id="chatExpiryBar" style="width: 100%"></div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4 space-y-3" id="chatMessages"></div>
+
+            <div class="glass p-3 flex-shrink-0">
+                <form onsubmit="sendMessage(event)" class="flex gap-2">
+                    <input type="text" id="chatInput" placeholder="Ketik pesan anonim..." class="flex-1 px-4 py-3 rounded-full bg-white/5 border border-white/10 text-white placeholder-white/30 text-sm" autocomplete="off">
+                    <button type="submit" class="w-12 h-12 rounded-full gradient-rose flex items-center justify-center hover:opacity-90 transition flex-shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+                    </button>
+                </form>
+                <p class="text-[10px] text-white/25 text-center mt-2">Pesan akan otomatis terhapus setelah waktu habis</p>
+            </div>
+        </div>
+
+        <!-- ==================== MATCH MODAL ==================== -->
+        <div id="matchModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4" style="background: rgba(0,0,0,0.85);">
+            <div class="match-reveal max-w-sm w-full text-center glass rounded-3xl p-8">
+                <div class="text-5xl mb-4">🎉</div>
+                <h2 class="text-3xl font-extrabold mb-2 bg-gradient-to-r from-rose-400 to-purple-400 bg-clip-text text-transparent">IT'S A MATCH!</h2>
+                <p class="text-white/50 mb-6" id="matchModalDesc">Kamu cocok dengan seseorang!</p>
+
+                <div class="flex justify-center items-center gap-4 mb-6">
+                    <div class="w-20 h-20 rounded-full bg-gradient-to-br from-purple-500 to-rose-500 flex items-center justify-center text-2xl font-bold" id="matchModalMyAvatar">?</div>
+                    <div class="text-3xl animate-pulse">💕</div>
+                    <div class="w-20 h-20 rounded-full bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center text-2xl font-bold" id="matchModalTheirAvatar">?</div>
+                </div>
+
+                <div class="space-y-3">
+                    <button onclick="openMatchRoomFromModal()" class="btn-bounce w-full py-3 gradient-rose rounded-xl font-bold text-lg">
+                        💬 Buka Room Chat
+                    </button>
+                    <button onclick="closeMatchModal()" class="btn-bounce w-full py-3 glass rounded-xl text-white/60 hover:text-white hover:bg-white/10 transition text-sm">
+                        Tutup
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== MY PROFILE MODAL ==================== -->
+        <div id="myProfileModal" class="hidden fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4" style="background: rgba(0,0,0,0.7);">
+            <div class="slide-up max-w-md w-full glass rounded-t-3xl sm:rounded-3xl p-6 max-h-[85vh] overflow-y-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold">Profilku 👤</h2>
+                    <button onclick="closeMyProfile()" class="p-2 hover:bg-white/10 rounded-full transition">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                <div class="text-center mb-6">
+                    <div class="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-purple-500 to-rose-500 flex items-center justify-center text-3xl font-bold mb-3" id="myProfAvatar">A</div>
+                    <h3 class="text-xl font-bold" id="myProfName">-</h3>
+                    <p class="text-white/40 text-sm" id="myProfDetail">-</p>
+                </div>
+
+                <div class="space-y-4 mb-6">
+                    <div class="glass-light rounded-xl p-4">
+                        <p class="text-xs text-white/40 mb-1">TOKEN</p>
+                        <p class="token-display text-sm text-purple-300" id="myProfToken">-</p>
+                    </div>
+                    <div class="glass-light rounded-xl p-4">
+                        <p class="text-xs text-white/40 mb-1">LOKASI</p>
+                        <p class="text-sm" id="myProfLocation">-</p>
+                    </div>
+                    <div class="glass-light rounded-xl p-4">
+                        <p class="text-xs text-white/40 mb-1">MINAT</p>
+                        <div class="flex flex-wrap gap-1.5 mt-1" id="myProfInterests"></div>
+                    </div>
+                    <div class="glass-light rounded-xl p-4">
+                        <p class="text-xs text-white/40 mb-1">DURASI CHAT</p>
+                        <p class="text-sm" id="myProfDuration">-</p>
+                    </div>
+                    <div class="glass-light rounded-xl p-4">
+                        <p class="text-xs text-white/40 mb-1">BIO</p>
+                        <p class="text-sm text-white/70" id="myProfBio">-</p>
+                    </div>
+                </div>
+
+                <button onclick="editProfile()" class="btn-bounce w-full py-3 glass rounded-xl text-sm font-semibold hover:bg-white/10 transition mb-3">
+                    ✏️ Edit Profil
+                </button>
+                <button onclick="resetAll()" class="btn-bounce w-full py-3 rounded-xl text-sm text-red-400 border border-red-500/20 hover:bg-red-500/10 transition">
+                    🗑️ Reset Semua Data
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== ROOM DETAIL MODAL ==================== -->
+        <div id="roomDetailModal" class="hidden fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4" style="background: rgba(0,0,0,0.7);">
+            <div class="slide-up max-w-md w-full glass rounded-t-3xl sm:rounded-3xl p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-lg font-bold">Detail Room</h2>
+                    <button onclick="closeRoomDetail()" class="p-2 hover:bg-white/10 rounded-full transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+                <div id="roomDetailContent"></div>
+            </div>
+        </div>
+
+        <!-- ==================== BOTTOM NAV ==================== -->
+        <nav id="bottomNav" class="hidden fixed bottom-0 left-0 right-0 max-w-lg mx-auto glass z-40">
+            <div class="flex justify-around py-2">
+                <button onclick="switchMainTab('dashboard')" class="nav-item active flex flex-col items-center py-1.5 px-4 transition" data-tab="dashboard">
+                    <svg class="nav-icon w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                    <span class="nav-label text-[10px] mt-0.5">Home</span>
+                </button>
+                <button onclick="switchMainTab('rooms')" class="nav-item flex flex-col items-center py-1.5 px-4 transition" data-tab="rooms">
+                    <svg class="nav-icon w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                    <span class="nav-label text-[10px] mt-0.5">Room</span>
+                    <span id="roomBadge" class="absolute -top-1 right-2 w-4 h-4 bg-rose-500 rounded-full text-[9px] flex items-center justify-center hidden">0</span>
+                </button>
+                <button onclick="showMyProfile()" class="nav-item flex flex-col items-center py-1.5 px-4 transition" data-tab="profile">
+                    <svg class="nav-icon w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                    <span class="nav-label text-[10px] mt-0.5">Profil</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- ==================== TOAST ==================== -->
+        <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] hidden">
+            <div class="glass rounded-xl px-5 py-3 text-sm font-medium flex items-center gap-2 shadow-2xl">
+                <span id="toastIcon">✅</span>
+                <span id="toastText"></span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== CORE SYSTEM ====================
+        const STORAGE_PROFILES = 'sm_profiles';
+        const STORAGE_MATCHES = 'sm_matches';
+        const STORAGE_ROOMS = 'sm_rooms';
+        const STORAGE_MESSAGES = 'sm_messages';
+        const STORAGE_CURRENT_TOKEN = 'sm_current_token';
+
+        let currentToken = null;
+        let activeRoomId = null;
+        let chatTimerInterval = null;
+        let lastMatchedProfile = null;
+        let lastCreatedRoomId = null;
+
+        // ==================== TOKEN SYSTEM ====================
+        function generateToken() {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+            const parts = [];
+            for (let i = 0; i < 3; i++) {
+                let part = '';
+                for (let j = 0; j < 6; j++) {
+                    part += chars.charAt(Math.floor(Math.random() * chars.length));
+                }
+                parts.push(part);
+            }
+            return parts.join('-');
+        }
+
+        function initToken() {
+            let token = localStorage.getItem(STORAGE_CURRENT_TOKEN);
+            if (!token) {
+                token = generateToken();
+                localStorage.setItem(STORAGE_CURRENT_TOKEN, token);
+            }
+            currentToken = token;
+            document.getElementById('myTokenDisplay').textContent = token;
+        }
+
+        function copyToken() {
+            navigator.clipboard.writeText(currentToken).then(() => {
+                showToast('✅', 'Token berhasil disalin!');
+            }).catch(() => {
+                // Fallback
+                const ta = document.createElement('textarea');
+                ta.value = currentToken;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('✅', 'Token berhasil disalin!');
+            });
+        }
+
+        // ==================== NAVIGATION ====================
+        function hideAllScreens() {
+            ['tokenScreen', 'profileSetupScreen', 'dashboardScreen', 'roomsScreen', 'chatScreen', 'matchModal', 'myProfileModal', 'roomDetailModal'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+        }
+
+        function showTokenScreen() {
+            hideAllScreens();
+            document.getElementById('tokenScreen').classList.remove('hidden');
+            document.getElementById('bottomNav').classList.add('hidden');
+
+            const hasProfile = localStorage.getItem(STORAGE_PROFILES + '_' + currentToken);
+            if (hasProfile) {
+                document.getElementById('profileSetupArea').classList.add('hidden');
+                document.getElementById('profileReadyArea').classList.remove('hidden');
+            } else {
+                document.getElementById('profileSetupArea').classList.remove('hidden');
+                document.getElementById('profileReadyArea').classList.add('hidden');
+            }
+        }
+
+        function showProfileSetup() {
+            hideAllScreens();
+            document.getElementById('profileSetupScreen').classList.remove('hidden');
+
+            // Load existing profile if any
+            const profile = JSON.parse(localStorage.getItem(STORAGE_PROFILES + '_' + currentToken) || 'null');
+            if (profile) {
+                document.getElementById('profName').value = profile.name || '';
+                document.getElementById('profAge').value = profile.age || '';
+                document.getElementById('profLocation').value = profile.location || '';
+                document.getElementById('profBio').value = profile.bio || '';
+
+                // Set gender
+                if (profile.gender) {
+                    const radio = document.querySelector(`input[name="profGender"][value="${profile.gender}"]`);
+                    if (radio) radio.checked = true;
+                }
+
+                // Set interests
+                document.querySelectorAll('#interestContainer .tag-pill').forEach(pill => {
+                    if (profile.interests && profile.interests.includes(pill.dataset.interest)) {
+                        pill.classList.add('selected');
+                    }
+                });
+                updateInterestCount();
+
+                // Set chat duration
+                if (profile.chatDuration) {
+                    const radio = document.querySelector(`input[name="chatDuration"][value="${profile.chatDuration}"]`);
+                    if (radio) radio.checked = true;
+                }
+            }
+        }
+
+        function showDashboard() {
+            hideAllScreens();
+            document.getElementById('dashboardScreen').classList.remove('hidden');
+            document.getElementById('bottomNav').classList.remove('hidden');
+            updateDashboard();
+            switchMainTab('dashboard');
+        }
+
+        function showMyProfile() {
+            const profile = JSON.parse(localStorage.getItem(STORAGE_PROFILES + '_' + currentToken) || 'null');
+            if (!profile) {
+                showProfileSetup();
+                return;
+            }
+
+            document.getElementById('myProfileModal').classList.remove('hidden');
+            document.getElementById('myProfAvatar').textContent = profile.name ? profile.name[0].toUpperCase() : '?';
+            document.getElementById('myProfName').textContent = profile.name || '-';
+            document.getElementById('myProfDetail').textContent = `${profile.age || '?'} tahun • ${profile.location || '-'}`;
+            document.getElementById('myProfToken').textContent = currentToken;
+            document.getElementById('myProfLocation').textContent = profile.location || '-';
+            document.getElementById('myProfBio').textContent = profile.bio || '-';
+            document.getElementById('myProfDuration').textContent = profile.chatDuration === '72' ? '3 Hari (72 jam)' : '24 Jam';
+
+            const interestsEl = document.getElementById('myProfInterests');
+            interestsEl.innerHTML = (profile.interests || []).map(i =>
+                `<span class="px-2 py-0.5 bg-purple-500/20 text-purple-300 rounded-full text-xs">${getInterestEmoji(i)} ${i}</span>`
+            ).join('') || '-';
+        }
+
+        function closeMyProfile() {
+            document.getElementById('myProfileModal').classList.add('hidden');
+        }
+
+        function editProfile() {
+            closeMyProfile();
+            showProfileSetup();
+        }
+
+        function showRoomsScreen() {
+            hideAllScreens();
+            document.getElementById('roomsScreen').classList.remove('hidden');
+            document.getElementById('bottomNav').classList.remove('hidden');
+            renderRooms();
+        }
+
+        function switchMainTab(tab) {
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            const activeNav = document.querySelector(`.nav-item[data-tab="${tab}"]`);
+            if (activeNav) activeNav.classList.add('active');
+
+            if (tab === 'dashboard') {
+                hideAllScreens();
+                document.getElementById('dashboardScreen').classList.remove('hidden');
+                updateDashboard();
+            } else if (tab === 'rooms') {
+                showRoomsScreen();
+            }
+        }
+
+        function closeRoomDetail() {
+            document.getElementById('roomDetailModal').classList.add('hidden');
+        }
+
+        // ==================== PROFILE ====================
+        function toggleInterest(el) {
+            el.classList.toggle('selected');
+            updateInterestCount();
+        }
+
+        function updateInterestCount() {
+            const count = document.querySelectorAll('#interestContainer .tag-pill.selected').length;
+            document.getElementById('interestCount').textContent = count;
+        }
+
+        function saveProfile(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('profName').value.trim();
+            const age = parseInt(document.getElementById('profAge').value);
+            const location = document.getElementById('profLocation').value.trim();
+            const bio = document.getElementById('profBio').value.trim();
+            const gender = document.querySelector('input[name="profGender"]:checked')?.value;
+
+            const selectedInterests = [];
+            document.querySelectorAll('#interestContainer .tag-pill.selected').forEach(el => {
+                selectedInterests.push(el.dataset.interest);
+            });
+
+            if (selectedInterests.length < 3) {
+                showToast('⚠️', 'Pilih minimal 3 minat!');
+                return;
+            }
+
+            const chatDuration = document.querySelector('input[name="chatDuration"]:checked')?.value || '24';
+
+            const profile = {
+                token: currentToken,
+                name, age, gender, location, bio,
+                interests: selectedInterests,
+                chatDuration: parseInt(chatDuration),
+                createdAt: new Date().toISOString()
+            };
+
+            localStorage.setItem(STORAGE_PROFILES + '_' + currentToken, JSON.stringify(profile));
+            showToast('✅', 'Profil berhasil disimpan!');
+            showDashboard();
+        }
+
+        // ==================== MATCHING ALGORITHM ====================
+        function getAllProfiles() {
+            const profiles = [];
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (key.startsWith(STORAGE_PROFILES + '_')) {
+                    const profile = JSON.parse(localStorage.getItem(key));
+                    if (profile.token !== currentToken) {
+                        profiles.push(profile);
+                    }
+                }
+            }
+            return profiles;
+        }
+
+        function calculateCompatibility(myProfile, otherProfile) {
+            let score = 0;
+            let maxScore = 0;
+
+            // 1. Gender compatibility (must be opposite)
+            if (myProfile.gender !== otherProfile.gender) {
+                score += 30;
+            }
+            maxScore += 30;
+
+            // 2. Age similarity (within 5 years = full points, degrading)
+            const ageDiff = Math.abs(myProfile.age - otherProfile.age);
+            if (ageDiff <= 5) {
+                score += 25;
+            } else if (ageDiff <= 10) {
+                score += 15;
+            } else if (ageDiff <= 15) {
+                score += 5;
+            }
+            maxScore += 25;
+
+            // 3. Location match (case insensitive)
+            if (myProfile.location && otherProfile.location) {
+                const myLoc = myProfile.location.toLowerCase();
+                const theirLoc = otherProfile.location.toLowerCase();
+                if (myLoc === theirLoc) {
+                    score += 25;
+                } else if (myLoc.includes(theirLoc) || theirLoc.includes(myLoc)) {
+                    score += 18;
+                } else {
+                    score += 5;
+                }
+            }
+            maxScore += 25;
+
+            // 4. Shared interests
+            const sharedInterests = myProfile.interests.filter(i => otherProfile.interests.includes(i));
+            const totalUnique = new Set([...myProfile.interests, ...otherProfile.interests]).size;
+            const interestRatio = totalUnique > 0 ? sharedInterests.length / totalUnique : 0;
+            score += interestRatio * 20;
+            maxScore += 20;
+
+            const percentage = Math.round((score / maxScore) * 100);
+            return {
+                score: percentage,
+                sharedInterests,
+                ageDiff
+            };
+        }
+
+        function findMatch() {
+            const myProfile = JSON.parse(localStorage.getItem(STORAGE_PROFILES + '_' + currentToken));
+            if (!myProfile) {
+                showToast('⚠️', 'Lengkapi profil dulu!');
+                showProfileSetup();
+                return;
+            }
+
+            // Show loading
+            document.getElementById('matchingStatus').classList.remove('hidden');
+            document.getElementById('matchResults').classList.add('hidden');
+            document.getElementById('noMatchResult').classList.add('hidden');
+
+            // Simulate searching
+            const btn = document.querySelector('#matchButtonArea > button');
+            btn.classList.add('opacity-50', 'cursor-not-allowed');
+
+            setTimeout(() => {
+                const allProfiles = getAllProfiles();
+
+                // Calculate compatibility with each profile
+                const results = allProfiles.map(p => ({
+                    profile: p,
+                    ...calculateCompatibility(myProfile, p)
+                }));
+
+                // Sort by score descending
+                results.sort((a, b) => b.score - a.score);
+
+                // Filter: minimum 40% compatibility
+                const matches = results.filter(r => r.score >= 40);
+
+                document.getElementById('matchingStatus').classList.add('hidden');
+                btn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+                if (matches.length > 0) {
+                    document.getElementById('matchResults').classList.remove('hidden');
+                    document.getElementById('matchResultCount').textContent = `(${matches.length} ditemukan)`;
+
+                    document.getElementById('matchResultsList').innerHTML = matches.map((m, idx) => `
+                        <div class="match-card glass rounded-2xl p-4 cursor-pointer fade-in" style="animation-delay: ${idx * 0.1}s" onclick="initiateMatch('${m.profile.token}', ${m.score})">
+                            <div class="flex items-center gap-4">
+                                <div class="w-16 h-16 rounded-full bg-gradient-to-br ${m.profile.gender === 'pria' ? 'from-blue-500 to-indigo-600' : 'from-rose-500 to-pink-600'} flex items-center justify-center text-2xl font-bold flex-shrink-0">
+                                    ${m.profile.name ? m.profile.name[0].toUpperCase() : '?'}
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex items-center justify-between">
+                                        <h3 class="font-bold text-lg">${m.profile.name || 'Anonim'}</h3>
+                                        <div class="px-2.5 py-0.5 rounded-full text-xs font-bold ${m.score >= 70 ? 'bg-emerald-500/20 text-emerald-400' : m.score >= 50 ? 'bg-yellow-500/20 text-yellow-400' : 'bg-orange-500/20 text-orange-400'}">
+                                            ${m.score}%
+                                        </div>
+                                    </div>
+                                    <p class="text-sm text-white/50">${m.profile.age || '?'} tahun • ${m.profile.location || '-'}</p>
+                                    <p class="text-xs text-white/40 mt-1">Minat bersama: ${m.sharedInterests.map(i => getInterestEmoji(i) + ' ' + i).join(', ') || '-'}</p>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    document.getElementById('noMatchResult').classList.remove('hidden');
+                }
+            }, 2000);
+        }
+
+        function getInterestEmoji(interest) {
+            const emojis = {
+                'traveling': '✈️', 'memasak': '🍳', 'membaca': '📚', 'olahraga': '🏃',
+                'musik': '🎵', 'fotografi': '📸', 'film': '🎬', 'gaming': '🎮',
+                'seni': '🎨', 'kuliner': '🍕', 'tech': '💻', 'alam': '🏕️'
+            };
+            return emojis[interest] || '✨';
+        }
+
+        // ==================== MATCH & ROOM CREATION ====================
+        function initiateMatch(token, score) {
+            const theirProfile = JSON.parse(localStorage.getItem(STORAGE_PROFILES + '_' + token));
+            if (!theirProfile) return;
+
+            lastMatchedProfile = theirProfile;
+
+            // Create unique room ID
+            const roomId = generateToken().replace(/-/g, '').substring(0, 12);
+            const myProfile = JSON.parse(localStorage.getItem(STORAGE_PROFILES + '_' + currentToken));
+
+            // Create room
+            const room = {
+                id: roomId,
+                token1: currentToken,
+                token2: token,
+                compatibility: score,
+                createdAt: new Date().toISOString(),
+                expiresAt: new Date(Date.now() + (myProfile.chatDuration || 24) * 60 * 60 * 1000).toISOString(),
+                active: true
+            };
+
+            // Save room
+            const rooms = JSON.parse(localStorage.getItem(STORAGE_ROOMS) || '[]');
+            rooms.push(room);
+            localStorage.setItem(STORAGE_ROOMS, JSON.stringify(rooms));
+
+            lastCreatedRoomId = roomId;
+
+            // Update stats
+            updateStat('matches');
+
+            // Show match modal
+            document.getElementById('matchModal').classList.remove('hidden');
+            document.getElementById('matchModalMyAvatar').textContent = myProfile.name ? myProfile.name[0].toUpperCase() : '?';
+            document.getElementById('matchModalTheirAvatar').textContent = theirProfile.name ? theirProfile.name[0].toUpperCase() : '?';
+            document.getElementById('matchModalDesc').textContent = `Kocok ${score}% dengan ${theirProfile.name || 'Anonim'} dari ${theirProfile.location || '-'}`;
+
+            createConfetti();
+
+            showToast('🎉', `Kamu cocok dengan ${theirProfile.name || 'Anonim'}!`);
+        }
+
+        function closeMatchModal() {
+            document.getElementById('matchModal').classList.add('hidden');
+        }
+
+        function openMatchRoomFromModal() {
+            closeMatchModal();
+            if (lastCreatedRoomId) {
+                openChatRoom(lastCreatedRoomId);
+            }
+        }
+
+        // ==================== ROOMS ====================
+        function getMyRooms() {
+            const rooms = JSON.parse(localStorage.getItem(STORAGE_ROOMS) || '[]');
+            return rooms.filter(r => r.token1 === currentToken || r.token2 === currentToken);
+        }
+
+        function renderRooms() {
+            const rooms = getMyRooms();
+            const container = document.getElementById('roomsList');
+
+            // Update badge
+            const activeRooms = rooms.filter(r => isRoomActive(r));
+            const badge = document.getElementById('roomBadge');
+            if (activeRooms.length > 0) {
+                badge.textContent = activeRooms.length;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+
+            if (rooms.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-16">
+                        <div class="text-5xl mb-4">💌</div>
+                        <h3 class="text-lg font-bold mb-2">Belum Ada Room</h3>
+                        <p class="text-white/40 text-sm">Match dengan seseorang untuk membuat room chat!</p>
+                        <button onclick="showDashboard()" class="mt-4 px-6 py-2 gradient-rose rounded-xl text-sm font-semibold">Cari Match</button>
+                    </div>
+                `;
+                return;
+            }
+
+            // Sort: active first, then by expiry
+            rooms.sort((a, b) => {
+                const aActive = isRoomActive(a) ? 0 : 1;
+                const bActive = isRoomActive(b) ? 0 : 1;
+                if (aActive !== bActive) return aActive - bActive;
+                return new Date(b.createdAt) - new Date(a.createdAt);
+            });
+
+            container.innerHTML = rooms.map(room => {
+                const partnerToken = room.token1 === currentToken ? room.token2 : room.token1;
+                const partner = JSON.parse(localStorage.getItem(STORAGE_PROFILES + '_' + partnerToken) || 'null');
+                const isActive = isRoomActive(room);
+                const timeLeft = getTimeLeft(room);
+                const messages = JSON.parse(localStorage.getItem(STORAGE_MESSAGES + '_' + room.id) || '[]');
+
+                return `
+                    <div class="room-card glass rounded-2xl p-4 cursor-pointer ${isActive ? '' : 'expired'}" onclick="${isActive ? `openChatRoom('${room.id}')` : `showRoomDetail('${room.id}')`}">
+                        <div class="flex items-center gap-4">
+                            <div class="w-14 h-14 rounded-full bg-gradient-to-br ${partner && partner.gender === 'pria' ? 'from-blue-500 to-indigo-600' : 'from-rose-500 to-pink-600'} flex items-center justify-center text-xl font-bold flex-shrink-0 relative">
+                                ${partner ? (partner.name ? partner.name[0].toUpperCase() : '?') : '?'}
+                                ${isActive ? '<div class="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-emerald-500 rounded-full border-2 border-[#0a0a1a]"></div>' : '<div class="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-gray-600 rounded-full border-2 border-[#0a0a1a]"></div>'}
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center justify-between">
+                                    <h3 class="font-bold">${partner ? (partner.name || 'Anonim') : 'Pengguna'}</h3>
+                                    <span class="text-xs ${isActive ? 'text-emerald-400' : 'text-gray-500'}">${isActive ? 'Aktif' : 'Kadaluarsa'}</span>
+                                </div>
+                                <p class="text-sm text-white/40">${partner ? partner.location || '' : ''} • ${room.compatibility}% cocok</p>
+                                <div class="flex items-center justify-between mt-2">
+                                    <p class="text-xs text-white/30">${messages.length} pesan</p>
+                                    ${isActive ? `<p class="text-xs text-rose-400">${timeLeft}</p>` : '<p class="text-xs text-gray-500">Sudah kadaluarsa</p>'}
+                                </div>
+                                <div class="mt-2 h-1 bg-white/5 rounded-full overflow-hidden">
+                                    <div class="h-full rounded-full ${isActive ? 'gradient-rose' : 'bg-gray-600'}" style="width: ${getExpiryPercentage(room)}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function showRoomDetail(roomId) {
+            const rooms = JSON.parse(localStorage.getItem(STORAGE_ROOMS) || '[]');
+            const room = rooms.find(r => r.id === roomId);
+            if (!room) return;
+
+            const partnerToken = room.token1 === currentToken ? room.token2 : room.token1;
+            const partner = JSON.parse(localStorage.getItem(STORAGE_PROFILES + '_' + partnerToken) || 'null');
+            const isActive = isRoomActive(room);
+            const messages = JSON.parse(localStorage.getItem(STORAGE_MESSAGES + '_' + room.id) || '[]');
+
+            document.getElementById('roomDetailContent').innerHTML = `
+                <div class="text-center mb-6">
+                    <div class="w-20 h-20 mx-auto rounded-full bg-gradient-to-br ${partner && partner.gender === 'pria' ? 'from-blue-500 to-indigo-600' : 'from-rose-500 to-pink-600'} flex items-center justify-center text-3xl font-bold mb-3">
+                        ${partner ? (partner.name ? partner.name[0].toUpperCase() : '?') : '?'}
+                    </div>
+                    <h3 class="text-xl font-bold">${partner ? (partner.name || 'Anonim') : 'Pengguna'}</h3>
+                    <p class="text-white/40 text-sm">${partner ? `${partner.age || '?'} tahun • ${partner.location || '-'}` : 'Data tidak tersedia'}</p>
+                </div>
+
+                <div class="space-y-3 mb-6">
+                    <div class="glass-light rounded-xl p-4 flex justify-between items-center">
+                        <span class="text-sm text-white/60">Room ID</span>
+                        <span class="token-display text-sm text-purple-300">${room.id}</span>
+                    </div>
+                    <div class="glass-light rounded-xl p-4 flex justify-between items-center">
+                        <span class="text-sm text-white/60">Kecocokan</span>
+                        <span class="text-sm font-bold text-rose-400">${room.compatibility}%</span>
+                    </div>
+                    <div class="glass-light rounded-xl p-4 flex justify-between items-center">
+                        <span class="text-sm text-white/60">Status</span>
+                        <span class="text-sm ${isActive ? 'text-emerald-400' : 'text-gray-500'}">${isActive ? 'Aktif' : 'Kadaluarsa'}</span>
+                    </div>
+                    <div class="glass-light rounded-xl p-4 flex justify-between items-center">
+                        <span class="text-sm text-white/60">Total Pesan</span>
+                        <span class="text-sm">${messages.length}</span>
+                    </div>
+                    <div class="glass-light rounded-xl p-4 flex justify-between items-center">
+                        <span class="text-sm text-white/60">Dibuat</span>
+                        <span class="text-sm text-white/40">${new Date(room.createdAt).toLocaleString('id')}</span>
+                    </div>
+                    <div class="glass-light rounded-xl p-4 flex justify-between items-center">
+                        <span class="text-sm text-white/60">Kadaluarsa</span>
+                        <span class="text-sm text-white/40">${new Date(room.expiresAt).toLocaleString('id')}</span>
+                    </div>
+                </div>
+
+                ${isActive ? `
+                    <button onclick="closeRoomDetail(); openChatRoom('${room.id}')" class="btn-bounce w-full py-3 gradient-rose rounded-xl font-bold">
+                        💬 Buka Chat
+                    </button>
+                ` : `
+                    <div class="text-center text-white/30 text-sm">Room ini sudah kadaluarsa dan tidak bisa diakses lagi</div>
+                `}
+            `;
+
+            document.getElementById('roomDetailModal').classList.remove('hidden');
+        }
+
+        function isRoomActive(room) {
+            return new Date(room.expiresAt) > new Date();
+        }
+
+        function getTimeLeft(room) {
+            const now = new Date();
+            const expires = new Date(room.expiresAt);
+            const diff = expires - now;
+
+            if (diff <= 0) return 'Kadaluarsa';
+
+            const hours = Math.floor(diff / (1000 * 60 * 60));
+            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+
+            if (hours >= 24) {
+                const days = Math.floor(hours / 24);
+                return `${days}h ${hours % 24}j ${minutes}m`;
+            }
+            return `${hours}j ${minutes}m`;
+        }
+
+        function getExpiryPercentage(room) {
+            const created = new Date(room.createdAt).getTime();
+            const expires = new Date(room.expiresAt).getTime();
+            const now = Date.now();
+
+            const total = expires - created;
+            const remaining = expires - now;
+
+            return Math.max(0, Math.min(100, (remaining / total) * 100));
+        }
+
+        // ==================== CHAT ====================
+        function openChatRoom(roomId) {
+            const rooms = JSON.parse(localStorage.getItem(STORAGE_ROOMS) || '[]');
+            const room = rooms.find(r => r.id === roomId);
+            if (!room) return;
+
+            if (!isRoomActive(room)) {
+                showToast('⏰', 'Room ini sudah kadaluarsa');
+                showRoomDetail(roomId);
+                return;
+            }
+
+            activeRoomId = roomId;
+            const partnerToken = room.token1 === currentToken ? room.token2 : room.token1;
+            const partner = JSON.parse(localStorage.getItem(STORAGE_PROFILES + '_' + partnerToken) || 'null');
+
+            document.getElementById('chatScreen').classList.remove('hidden');
+            document.getElementById('chatPartnerName').textContent = partner ? (partner.name || 'Anonim') : 'Pengguna';
+            document.getElementById('chatRoomExpiry').textContent = `Room: ${roomId}`;
+
+            renderChatMessages(roomId);
+            startChatTimer(room);
+
+            document.getElementById('chatInput').focus();
+        }
+
+        function closeChatRoom() {
+            document.getElementById('chatScreen').classList.add('hidden');
+            activeRoomId = null;
+            if (chatTimerInterval) {
+                clearInterval(chatTimerInterval);
+                chatTimerInterval = null;
+            }
+            // Refresh rooms if coming from there
+            renderRooms();
+        }
+
+        function renderChatMessages(roomId) {
+            const container = document.getElementById('chatMessages');
+            const messages = JSON.parse(localStorage.getItem(STORAGE_MESSAGES + '_' + roomId) || '[]');
+
+            if (messages.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 fade-in">
+                        <div class="text-4xl mb-3">💬</div>
+                        <p class="text-white/40 text-sm">Mulai percakapan anonim!</p>
+                        <p class="text-white/20 text-xs mt-1">Identitasmu tetap tersembunyi</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = messages.map((m, idx) => `
+                <div class="flex ${m.sender === currentToken ? 'justify-end' : 'justify-start'} fade-in" style="animation-delay: ${Math.min(idx * 0.05, 0.5)}s">
+                    <div class="max-w-[75%] px-4 py-2.5 ${m.sender === currentToken ? 'chat-bubble-me text-white' : 'chat-bubble-them bg-white/10'}">
+                        <p class="text-sm leading-relaxed">${escapeHtml(m.text)}</p>
+                        <p class="text-[10px] ${m.sender === currentToken ? 'text-white/50' : 'text-white/30'} mt-1 text-right">${m.time}</p>
+                    </div>
+                </div>
+            `).join('');
+
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function sendMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById('chatInput');
+            const text = input.value.trim();
+            if (!text || !activeRoomId) return;
+
+            const rooms = JSON.parse(localStorage.getItem(STORAGE_ROOMS) || '[]');
+            const room = rooms.find(r => r.id === activeRoomId);
+            if (!room || !isRoomActive(room)) {
+                showToast('⏰', 'Room sudah kadaluarsa');
+                closeChatRoom();
+                return;
+            }
+
+            const time = new Date().toLocaleTimeString('id', { hour: '2-digit', minute: '2-digit' });
+
+            const messages = JSON.parse(localStorage.getItem(STORAGE_MESSAGES + '_' + activeRoomId) || '[]');
+            messages.push({
+                sender: currentToken,
+                text: text,
+                time: time,
+                timestamp: Date.now()
+            });
+
+            localStorage.setItem(STORAGE_MESSAGES + '_' + activeRoomId, JSON.stringify(messages));
+
+            // Update total messages stat
+            updateStat('messages');
+
+            input.value = '';
+            renderChatMessages(activeRoomId);
+
+            // Simulate reply after delay
+            setTimeout(() => simulateReply(activeRoomId), 2000 + Math.random() * 3000);
+        }
+
+        function simulateReply(roomId) {
+            if (roomId !== activeRoomId) return;
+
+            const replies = [
+                'Hai! Senang bisa match denganmu 😊',
+                'Wah, kita punya minat yang sama ya!',
+                'Kamu dari mana?',
+                'Ceritain dong tentang dirimu 🥰',
+                'Hahaha iya ya 😂',
+                'Aku juga suka itu lho!',
+                'Kapan-kapan kita bisa kenalan lebih jauh ☺️',
+                'Good question! 🤔',
+                'Setuju banget! 👍',
+                'Seru banget! ✨',
+                'Oh gitu, aku belum pernah coba sih',
+                'Wah keren! Aku jarang ketemu orang yang suka hal yang sama',
+                'Lagi ngapain sekarang?',
+                'Kamu orangnya asik ya 😄'
+            ];
+
+            const time = new Date().toLocaleTimeString('id', { hour: '2-digit', minute: '2-digit' });
+
+            const messages = JSON.parse(localStorage.getItem(STORAGE_MESSAGES + '_' + roomId) || '[]');
+            messages.push({
+                sender: 'partner',
+                text: replies[Math.floor(Math.random() * replies.length)],
+                time: time,
+                timestamp: Date.now()
+            });
+
+            localStorage.setItem(STORAGE_MESSAGES + '_' + roomId, JSON.stringify(messages));
+            renderChatMessages(roomId);
+        }
+
+        function startChatTimer(room) {
+            if (chatTimerInterval) clearInterval(chatTimerInterval);
+
+            function updateTimer() {
+                const now = new Date();
+                const expires = new Date(room.expiresAt);
+                const diff = expires - now;
+
+                if (diff <= 0) {
+                    document.getElementById('chatTimer').textContent = '00:00:00';
+                    document.getElementById('chatExpiryBar').style.width = '0%';
+                    clearInterval(chatTimerInterval);
+                    chatTimerInterval = null;
+                    showToast('⏰', 'Waktu room habis! Pesan akan dihapus.');
+
+                    // Auto delete messages
+                    setTimeout(() => {
+                        localStorage.removeItem(STORAGE_MESSAGES + '_' + activeRoomId);
+                        closeChatRoom();
+                        showToast('🗑️', 'Pesan telah dihapus otomatis');
+                    }, 3000);
+                    return;
+                }
+
+                const hours = Math.floor(diff / (1000 * 60 * 60));
+                const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+                document.getElementById('chatTimer').textContent =
+                    `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
+                document.getElementById('chatExpiryBar').style.width = getExpiryPercentage(room) + '%';
+            }
+
+            updateTimer();
+            chatTimerInterval = setInterval(updateTimer, 1000);
+        }
+
+        // ==================== DASHBOARD ====================
+        function updateDashboard() {
+            const myProfile = JSON.parse(localStorage.getItem(STORAGE_PROFILES + '_' + currentToken) || 'null');
+            if (myProfile) {
+                document.getElementById('dashAvatar').textContent = myProfile.name ? myProfile.name[0].toUpperCase() : '?';
+            }
+
+            // Stats
+            const rooms = getMyRooms();
+            const activeRooms = rooms.filter(r => isRoomActive(r));
+
+            const totalMessages = rooms.reduce((sum, r) => {
+                const msgs = JSON.parse(localStorage.getItem(STORAGE_MESSAGES + '_' + r.id) || '[]');
+                return sum + msgs.length;
+            }, 0);
+
+            document.getElementById('statMatches').textContent = rooms.length;
+            document.getElementById('statRooms').textContent = activeRooms.length;
+            document.getElementById('statMessages').textContent = totalMessages;
+        }
+
+        function updateStat(type) {
+            const key = 'sm_stat_' + type + '_' + currentToken;
+            let val = parseInt(localStorage.getItem(key) || '0');
+            val++;
+            localStorage.setItem(key, val.toString());
+        }
+
+        // ==================== UTILITIES ====================
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showToast(icon, text) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastIcon').textContent = icon;
+            document.getElementById('toastText').textContent = text;
+            toast.classList.remove('hidden');
+            toast.querySelector('div').classList.add('slide-up');
+
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        function createConfetti() {
+            const colors = ['#f43f5e', '#a855f7', '#ec4899', '#8b5cf6', '#6366f1', '#fbbf24', '#34d399'];
+            for (let i = 0; i < 40; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti-piece';
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+                confetti.style.width = (Math.random() * 8 + 4) + 'px';
+                confetti.style.height = (Math.random() * 8 + 4) + 'px';
+                confetti.style.animation = `confettiFall ${Math.random() * 2 + 2}s linear forwards`;
+                confetti.style.animationDelay = Math.random() * 0.5 + 's';
+                document.body.appendChild(confetti);
+                setTimeout(() => confetti.remove(), 4500);
+            }
+        }
+
+        function createFloatingHearts(count = 5) {
+            for (let i = 0; i < count; i++) {
+                setTimeout(() => {
+                    const heart = document.createElement('div');
+                    heart.className = 'float-heart';
+                    heart.innerHTML = ['❤️', '💜', '💕', '💗', '✨'][Math.floor(Math.random() * 5)];
+                    heart.style.left = (Math.random() * 80 + 10) + '%';
+                    heart.style.bottom = '20%';
+                    heart.style.fontSize = (Math.random() * 20 + 20) + 'px';
+                    document.body.appendChild(heart);
+                    setTimeout(() => heart.remove(), 2000);
+                }, i * 200);
+            }
+        }
+
+        function resetAll() {
+            if (!confirm('Yakin ingin menghapus SEMUA data? Token akan diganti.')) return;
+
+            // Clear all related data
+            for (let i = localStorage.length - 1; i >= 0; i--) {
+                const key = localStorage.key(i);
+                if (key.startsWith('sm_')) {
+                    localStorage.removeItem(key);
+                }
+            }
+
+            // Generate new token
+            localStorage.removeItem(STORAGE_CURRENT_TOKEN);
+            currentToken = null;
+            activeRoomId = null;
+            initToken();
+            showTokenScreen();
+            showToast('🔄', 'Semua data telah direset');
+        }
+
+        // ==================== AUTO CLEANUP ====================
+        function cleanupExpiredRooms() {
+            const rooms = JSON.parse(localStorage.getItem(STORAGE_ROOMS) || '[]');
+            const activeRooms = rooms.filter(r => {
+                if (!isRoomActive(r)) {
+                    // Delete messages
+                    localStorage.removeItem(STORAGE_MESSAGES + '_' + r.id);
+                    return false;
+                }
+                return true;
+            });
+
+            if (activeRooms.length !== rooms.length) {
+                localStorage.setItem(STORAGE_ROOMS, JSON.stringify(activeRooms));
+            }
+        }
+
+        // Run cleanup every minute
+        setInterval(cleanupExpiredRooms, 60000);
+
+        // ==================== INIT ====================
+        window.addEventListener('DOMContentLoaded', () => {
+            initToken();
+            cleanupExpiredRooms();
+            showTokenScreen();
+        });
+    </script>
+</body>
+</html>
