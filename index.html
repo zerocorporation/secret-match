@@ -107,6 +107,7 @@
         .tag-pill {
             transition: all 0.25s;
             cursor: pointer;
+            user-select: none;
         }
         .tag-pill.selected {
             background: linear-gradient(135deg, #f43f5e, #a855f7);
@@ -130,35 +131,13 @@
             color: #f43f5e;
         }
 
-        .typing-dot {
-            animation: typingBounce 1.4s infinite;
-            display: inline-block;
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: #6b7280;
-            margin: 0 2px;
-        }
-        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
-        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
-        @keyframes typingBounce {
-            0%, 60%, 100% { transform: translateY(0); }
-            30% { transform: translateY(-6px); }
-        }
-
-        .expiry-bar {
-            height: 3px;
-            border-radius: 2px;
-            transition: width 1s linear;
-        }
-
         .btn-bounce:active {
             transform: scale(0.96);
         }
 
         .token-display {
             font-family: monospace;
-            letter-spacing: 2px;
+            letter-spacing: 1.5px;
         }
 
         input:focus, select:focus, textarea:focus {
@@ -169,16 +148,6 @@
         ::-webkit-scrollbar { width: 5px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
-
-        .shimmer {
-            background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.05) 50%, transparent 100%);
-            background-size: 200% 100%;
-            animation: shimmer 1.5s infinite;
-        }
-        @keyframes shimmer {
-            0% { background-position: -200% 0; }
-            100% { background-position: 200% 0; }
-        }
 
         .room-card {
             transition: all 0.3s;
@@ -191,11 +160,30 @@
         }
 
         .matching-spinner {
-            animation: matchSpin 3s ease-in-out infinite;
+            animation: matchSpin 2s ease-in-out infinite;
         }
         @keyframes matchSpin {
             0%, 100% { transform: rotate(0deg) scale(1); }
-            50% { transform: rotate(180deg) scale(1.1); }
+            50% { transform: rotate(180deg) scale(1.15); }
+        }
+
+        .compatibility-bar {
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255,255,255,0.1);
+            overflow: hidden;
+        }
+        .compatibility-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 1s ease;
+        }
+
+        .debug-info {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.08);
+            font-family: monospace;
+            font-size: 11px;
         }
     </style>
 </head>
@@ -217,15 +205,24 @@
                 <h1 class="text-4xl font-extrabold mb-2">Secret Match</h1>
                 <p class="text-white/50 mb-10">Temukan jodohmu secara anonim</p>
 
-                <div class="glass rounded-2xl p-6 mb-8">
-                    <p class="text-sm text-white/60 mb-3">Token Anonim Kamu</p>
-                    <div class="token-display bg-black/30 rounded-xl py-3 px-4 text-lg text-purple-300 mb-3 break-all" id="myTokenDisplay">
+                <div class="glass rounded-2xl p-6 mb-6">
+                    <p class="text-sm text-white/60 mb-3">🔑 Token Anonim Kamu</p>
+                    <div class="token-display bg-black/30 rounded-xl py-3 px-4 text-lg text-purple-300 mb-3 break-all select-all" id="myTokenDisplay">
                         Generating...
                     </div>
-                    <button onclick="copyToken()" class="text-xs text-purple-400 hover:text-purple-300 transition flex items-center justify-center gap-1 mx-auto">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
-                        Salin Token
-                    </button>
+                    <div class="flex gap-2 justify-center">
+                        <button onclick="copyToken()" class="text-xs px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 transition flex items-center gap-1">
+                            📋 Salin Token
+                        </button>
+                        <button onclick="showTokenInput()" class="text-xs px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 transition flex items-center gap-1">
+                            📥 Masukkan Token
+                        </button>
+                    </div>
+                </div>
+
+                <div id="tokenInputArea" class="hidden mb-4">
+                    <input type="text" id="importTokenInput" placeholder="Masukkan token..." class="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-white/30 text-center token-display text-sm mb-2">
+                    <button onclick="importToken()" class="w-full py-2 rounded-xl bg-white/10 text-sm hover:bg-white/20 transition">Gunakan Token Ini</button>
                 </div>
 
                 <div id="profileSetupArea" class="space-y-4 w-full">
@@ -241,16 +238,66 @@
                     </button>
                     <p class="text-xs text-white/30">Profil sudah lengkap. Selamat matching!</p>
                 </div>
+
+                <button onclick="showDemoMode()" class="mt-6 text-xs text-white/25 hover:text-white/50 transition underline">
+                    🧪 Mode Demo (Testing)
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== TOKEN INPUT MODAL ==================== -->
+        <div id="tokenInputModal" class="hidden fixed inset-0 z-[70] flex items-center justify-center p-4" style="background: rgba(0,0,0,0.7);">
+            <div class="glass rounded-2xl p-6 max-w-sm w-full slide-up">
+                <h3 class="text-lg font-bold mb-4">📥 Masukkan Token Teman</h3>
+                <input type="text" id="friendTokenInput" placeholder="Masukkan token..." class="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-white/30 text-center token-display text-sm mb-4">
+                <div class="flex gap-3">
+                    <button onclick="useFriendToken()" class="flex-1 py-3 gradient-rose rounded-xl font-bold text-sm">Gunakan</button>
+                    <button onclick="closeTokenInput()" class="flex-1 py-3 glass rounded-xl text-sm">Batal</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== DEMO MODE ==================== -->
+        <div id="demoScreen" class="hidden min-h-screen p-6 gradient-bg relative">
+            <button onclick="showTokenScreen()" class="absolute top-6 left-6 text-white/60 hover:text-white z-10 transition">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+
+            <div class="pt-14">
+                <h2 class="text-2xl font-bold mb-2">🧪 Mode Demo</h2>
+                <p class="text-white/50 text-sm mb-6">Testing matching dengan user simulasi</p>
             </div>
 
-            <div class="absolute top-10 left-10 text-white/5 text-3xl animate-bounce" style="animation-delay: 0s;">💜</div>
-            <div class="absolute top-24 right-12 text-white/5 text-2xl animate-bounce" style="animation-delay: 1s;">✨</div>
-            <div class="absolute bottom-32 left-16 text-white/5 text-2xl animate-bounce" style="animation-delay: 0.5s;">🔮</div>
+            <div class="space-y-4 mb-8">
+                <div class="glass rounded-xl p-4">
+                    <p class="text-sm text-white/60 mb-3">Pilih gender kamu:</p>
+                    <div class="flex gap-3">
+                        <button onclick="demoSetup('pria')" class="flex-1 py-3 glass rounded-xl text-center hover:bg-white/10 transition">
+                            <div class="text-2xl mb-1">👨</div>
+                            <div class="text-sm">Pria</div>
+                        </button>
+                        <button onclick="demoSetup('wanita')" class="flex-1 py-3 glass rounded-xl text-center hover:bg-white/10 transition">
+                            <div class="text-2xl mb-1">👩</div>
+                            <div class="text-sm">Wanita</div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass rounded-xl p-4 mb-4">
+                <p class="text-xs text-white/40 mb-2">CARA TESTING:</p>
+                <ol class="text-xs text-white/50 space-y-1 list-decimal list-inside">
+                    <li>Pilih gender kamu di atas</li>
+                    <li>Isi profil seperti biasa</li>
+                    <li>Sistem otomatis membuat profil dummy lawan jenis</li>
+                    <li>Klik MATCH untuk testing</li>
+                </ol>
+            </div>
         </div>
 
         <!-- ==================== PROFILE SETUP ==================== -->
         <div id="profileSetupScreen" class="hidden min-h-screen p-6 gradient-bg relative">
-            <button onclick="showTokenScreen()" class="absolute top-6 left-6 text-white/60 hover:text-white z-10 transition">
+            <button onclick="goBackFromSetup()" class="absolute top-6 left-6 text-white/60 hover:text-white z-10 transition">
                 <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
             </button>
 
@@ -292,12 +339,12 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-medium text-white/60 mb-1.5 uppercase tracking-wider">Lokasi <span class="text-white/30">(bebas, misal: Jakarta, Bandung, dll)</span></label>
+                    <label class="block text-xs font-medium text-white/60 mb-1.5 uppercase tracking-wider">Lokasi <span class="text-white/30">(bebas)</span></label>
                     <input type="text" id="profLocation" required placeholder="Kota atau daerahmu" class="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-white/30">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-medium text-white/60 mb-1.5 uppercase tracking-wider">Minat / Hobi <span class="text-white/30">(pilih minimal 3)</span></label>
+                    <label class="block text-xs font-medium text-white/60 mb-1.5 uppercase tracking-wider">Minat / Hobi <span class="text-white/30">(pilih minimal 1)</span></label>
                     <div class="flex flex-wrap gap-2" id="interestContainer">
                         <div class="tag-pill px-3 py-1.5 rounded-full text-sm border border-white/15 text-white/50" data-interest="traveling" onclick="toggleInterest(this)">✈️ Traveling</div>
                         <div class="tag-pill px-3 py-1.5 rounded-full text-sm border border-white/15 text-white/50" data-interest="memasak" onclick="toggleInterest(this)">🍳 Memasak</div>
@@ -319,7 +366,7 @@
                     <label class="block text-xs font-medium text-white/60 mb-1.5 uppercase tracking-wider">Durasi Chat</label>
                     <div class="flex gap-3">
                         <label class="flex-1 cursor-pointer">
-                            <input type="radio" name="chatDuration" value="24" class="hidden peer">
+                            <input type="radio" name="chatDuration" value="24" class="hidden peer" checked>
                             <div class="peer-checked:border-purple-500 peer-checked:bg-purple-500/20 border border-white/10 rounded-xl py-3 text-center transition hover:border-white/30">
                                 <div class="text-lg mb-0.5">⏰</div>
                                 <div class="text-sm font-semibold">24 Jam</div>
@@ -336,7 +383,7 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-medium text-white/60 mb-1.5 uppercase tracking-wider">Bio Singkat</label>
+                    <label class="block text-xs font-medium text-white/60 mb-1.5 uppercase tracking-wider">Bio Singkat <span class="text-white/30">(opsional)</span></label>
                     <textarea id="profBio" rows="2" placeholder="Ceritakan sedikit tentang dirimu..." maxlength="150" class="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-white/30 resize-none"></textarea>
                 </div>
 
@@ -360,7 +407,6 @@
                 </div>
             </header>
 
-            <!-- Matching Section -->
             <div class="px-4 pt-6">
                 <div class="text-center mb-6">
                     <h2 class="text-xl font-bold mb-1">Cari Jodoh 🔮</h2>
@@ -375,13 +421,19 @@
                             </svg>
                             <span class="text-sm font-bold">MATCH!</span>
                         </button>
-                        <div id="matchPulse" class="absolute inset-0 rounded-full gradient-rose opacity-20 hidden" style="animation: pulseRing 2s ease-out infinite;"></div>
+                        <div id="matchPulse" class="absolute inset-0 rounded-full gradient-rose opacity-20 hidden"></div>
                     </div>
                 </div>
 
                 <div id="matchingStatus" class="text-center mb-6 hidden">
                     <div class="matching-spinner inline-block text-3xl mb-2">🔮</div>
-                    <p class="text-white/60 text-sm">Mencari kecocokan...</p>
+                    <p class="text-white/60 text-sm" id="matchingText">Mencari kecocokan...</p>
+                </div>
+
+                <!-- Debug Info -->
+                <div id="debugPanel" class="hidden debug-info rounded-xl p-3 mb-4 text-left">
+                    <p class="text-purple-300 mb-1">📊 Debug Info:</p>
+                    <div id="debugContent" class="space-y-1 text-white/50"></div>
                 </div>
 
                 <!-- Match Results -->
@@ -391,16 +443,22 @@
                         <span class="text-xs font-normal text-white/40" id="matchResultCount"></span>
                     </h3>
                     <div id="matchResultsList" class="space-y-3"></div>
-                    <button onclick="findMatch()" class="w-full py-3 glass rounded-xl text-sm font-semibold hover:bg-white/10 transition">
+                    <button onclick="findMatch()" class="w-full py-3 glass rounded-xl text-sm font-semibold hover:bg-white/10 transition mt-3">
                         🔄 Cari Lagi
                     </button>
                 </div>
 
-                <div id="noMatchResult" class="hidden text-center py-8">
-                    <div class="text-5xl mb-3">🤷</div>
-                    <h3 class="text-lg font-bold mb-2">Belum Ada Kecocokan</h3>
-                    <p class="text-white/40 text-sm mb-4">Coba perluas minatmu atau ganti lokasi</p>
-                    <button onclick="showProfileSetup()" class="px-6 py-2 gradient-rose rounded-xl text-sm font-semibold">Edit Profil</button>
+                <div id="noMatchResult" class="hidden">
+                    <div class="glass rounded-2xl p-6 text-center">
+                        <div class="text-5xl mb-3">🤷</div>
+                        <h3 class="text-lg font-bold mb-2">Belum Ada Kecocokan</h3>
+                        <div id="noMatchReason" class="text-sm text-white/40 mb-4 space-y-1"></div>
+                        <div class="flex flex-col gap-2">
+                            <button onclick="showProfileSetup()" class="px-6 py-2.5 gradient-rose rounded-xl text-sm font-semibold">Edit Profil</button>
+                            <button onclick="showDemoMode()" class="px-6 py-2.5 glass rounded-xl text-sm hover:bg-white/10 transition">🧪 Mode Demo</button>
+                            <button onclick="toggleDebug()" class="px-6 py-2.5 glass rounded-xl text-xs text-white/30 hover:text-white/60 transition">🐛 Debug Info</button>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -419,14 +477,14 @@
                         </div>
                         <div>
                             <div class="text-2xl font-bold text-emerald-400" id="statMessages">0</div>
-                            <div class="text-xs text-white/40">Pesan Terkirim</div>
+                            <div class="text-xs text-white/40">Pesan</div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- ==================== MY ROOMS ==================== -->
+        <!-- ==================== ROOMS SCREEN ==================== -->
         <div id="roomsScreen" class="hidden min-h-screen pb-24 gradient-bg relative">
             <header class="sticky top-0 z-40 glass">
                 <div class="px-4 py-3 flex items-center justify-between">
@@ -440,9 +498,7 @@
             </header>
 
             <div class="px-4 pt-6">
-                <div id="roomsList" class="space-y-4">
-                    <!-- Rooms rendered here -->
-                </div>
+                <div id="roomsList" class="space-y-4"></div>
             </div>
         </div>
 
@@ -454,9 +510,7 @@
                 </button>
                 <div class="flex-1 min-w-0">
                     <h3 class="font-bold truncate" id="chatPartnerName">Partner</h3>
-                    <div class="flex items-center gap-2">
-                        <span class="text-xs text-emerald-400" id="chatRoomExpiry">Room aktif</span>
-                    </div>
+                    <span class="text-xs text-emerald-400" id="chatRoomExpiry">Room aktif</span>
                 </div>
                 <div class="text-right">
                     <div class="text-xs text-white/40">Sisa waktu</div>
@@ -464,7 +518,6 @@
                 </div>
             </div>
 
-            <!-- Expiry progress bar -->
             <div class="h-[3px] bg-white/5">
                 <div class="expiry-bar gradient-rose" id="chatExpiryBar" style="width: 100%"></div>
             </div>
@@ -525,7 +578,7 @@
                 <div class="space-y-4 mb-6">
                     <div class="glass-light rounded-xl p-4">
                         <p class="text-xs text-white/40 mb-1">TOKEN</p>
-                        <p class="token-display text-sm text-purple-300" id="myProfToken">-</p>
+                        <p class="token-display text-sm text-purple-300 select-all" id="myProfToken">-</p>
                     </div>
                     <div class="glass-light rounded-xl p-4">
                         <p class="text-xs text-white/40 mb-1">LOKASI</p>
@@ -547,6 +600,9 @@
 
                 <button onclick="editProfile()" class="btn-bounce w-full py-3 glass rounded-xl text-sm font-semibold hover:bg-white/10 transition mb-3">
                     ✏️ Edit Profil
+                </button>
+                <button onclick="exportAllData()" class="btn-bounce w-full py-3 glass rounded-xl text-sm font-semibold hover:bg-white/10 transition mb-3">
+                    📤 Export Data
                 </button>
                 <button onclick="resetAll()" class="btn-bounce w-full py-3 rounded-xl text-sm text-red-400 border border-red-500/20 hover:bg-red-500/10 transition">
                     🗑️ Reset Semua Data
@@ -608,10 +664,11 @@
         let chatTimerInterval = null;
         let lastMatchedProfile = null;
         let lastCreatedRoomId = null;
+        let demoMode = false;
 
         // ==================== TOKEN SYSTEM ====================
         function generateToken() {
-            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
             const parts = [];
             for (let i = 0; i < 3; i++) {
                 let part = '';
@@ -634,23 +691,77 @@
         }
 
         function copyToken() {
-            navigator.clipboard.writeText(currentToken).then(() => {
-                showToast('✅', 'Token berhasil disalin!');
-            }).catch(() => {
-                // Fallback
-                const ta = document.createElement('textarea');
-                ta.value = currentToken;
-                document.body.appendChild(ta);
-                ta.select();
+            const ta = document.createElement('textarea');
+            ta.value = currentToken;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
                 document.execCommand('copy');
-                document.body.removeChild(ta);
                 showToast('✅', 'Token berhasil disalin!');
-            });
+            } catch(e) {
+                showToast('📋', 'Token: ' + currentToken);
+            }
+            document.body.removeChild(ta);
+        }
+
+        function showTokenInput() {
+            const area = document.getElementById('tokenInputArea');
+            area.classList.toggle('hidden');
+            if (!area.classList.contains('hidden')) {
+                document.getElementById('importTokenInput').focus();
+            }
+        }
+
+        function importToken() {
+            const token = document.getElementById('importTokenInput').value.trim();
+            if (!token) {
+                showToast('⚠️', 'Masukkan token!');
+                return;
+            }
+            // Validate token format
+            const cleanToken = token.replace(/\s/g, '');
+            localStorage.setItem(STORAGE_CURRENT_TOKEN, cleanToken);
+            currentToken = cleanToken;
+            document.getElementById('myTokenDisplay').textContent = cleanToken;
+            document.getElementById('tokenInputArea').classList.add('hidden');
+
+            const hasProfile = localStorage.getItem(STORAGE_PROFILES + '_' + cleanToken);
+            if (hasProfile) {
+                document.getElementById('profileSetupArea').classList.add('hidden');
+                document.getElementById('profileReadyArea').classList.remove('hidden');
+            } else {
+                document.getElementById('profileSetupArea').classList.remove('hidden');
+                document.getElementById('profileReadyArea').classList.add('hidden');
+            }
+            showToast('✅', 'Token berhasil diimpor!');
+        }
+
+        function showTokenInputModal() {
+            document.getElementById('tokenInputModal').classList.remove('hidden');
+        }
+
+        function closeTokenInput() {
+            document.getElementById('tokenInputModal').classList.add('hidden');
+        }
+
+        function useFriendToken() {
+            const token = document.getElementById('friendTokenInput').value.trim();
+            if (!token) {
+                showToast('⚠️', 'Masukkan token!');
+                return;
+            }
+            localStorage.setItem(STORAGE_CURRENT_TOKEN, token);
+            currentToken = token;
+            closeTokenInput();
+            showTokenScreen();
+            showToast('✅', 'Sekarang menggunakan token temanmu');
         }
 
         // ==================== NAVIGATION ====================
         function hideAllScreens() {
-            ['tokenScreen', 'profileSetupScreen', 'dashboardScreen', 'roomsScreen', 'chatScreen', 'matchModal', 'myProfileModal', 'roomDetailModal'].forEach(id => {
+            ['tokenScreen', 'demoScreen', 'profileSetupScreen', 'dashboardScreen', 'roomsScreen', 'chatScreen', 'matchModal', 'myProfileModal', 'roomDetailModal', 'tokenInputModal'].forEach(id => {
                 document.getElementById(id).classList.add('hidden');
             });
         }
@@ -659,6 +770,7 @@
             hideAllScreens();
             document.getElementById('tokenScreen').classList.remove('hidden');
             document.getElementById('bottomNav').classList.add('hidden');
+            demoMode = false;
 
             const hasProfile = localStorage.getItem(STORAGE_PROFILES + '_' + currentToken);
             if (hasProfile) {
@@ -670,11 +782,22 @@
             }
         }
 
+        function showDemoMode() {
+            hideAllScreens();
+            document.getElementById('demoScreen').classList.remove('hidden');
+        }
+
+        function demoSetup(gender) {
+            showProfileSetup();
+            // Pre-select gender
+            const radio = document.querySelector(`input[name="profGender"][value="${gender}"]`);
+            if (radio) radio.checked = true;
+        }
+
         function showProfileSetup() {
             hideAllScreens();
             document.getElementById('profileSetupScreen').classList.remove('hidden');
 
-            // Load existing profile if any
             const profile = JSON.parse(localStorage.getItem(STORAGE_PROFILES + '_' + currentToken) || 'null');
             if (profile) {
                 document.getElementById('profName').value = profile.name || '';
@@ -682,13 +805,11 @@
                 document.getElementById('profLocation').value = profile.location || '';
                 document.getElementById('profBio').value = profile.bio || '';
 
-                // Set gender
                 if (profile.gender) {
                     const radio = document.querySelector(`input[name="profGender"][value="${profile.gender}"]`);
                     if (radio) radio.checked = true;
                 }
 
-                // Set interests
                 document.querySelectorAll('#interestContainer .tag-pill').forEach(pill => {
                     if (profile.interests && profile.interests.includes(pill.dataset.interest)) {
                         pill.classList.add('selected');
@@ -696,11 +817,18 @@
                 });
                 updateInterestCount();
 
-                // Set chat duration
                 if (profile.chatDuration) {
                     const radio = document.querySelector(`input[name="chatDuration"][value="${profile.chatDuration}"]`);
                     if (radio) radio.checked = true;
                 }
+            }
+        }
+
+        function goBackFromSetup() {
+            if (demoMode) {
+                showDemoMode();
+            } else {
+                showTokenScreen();
             }
         }
 
@@ -760,6 +888,7 @@
             if (tab === 'dashboard') {
                 hideAllScreens();
                 document.getElementById('dashboardScreen').classList.remove('hidden');
+                document.getElementById('bottomNav').classList.remove('hidden');
                 updateDashboard();
             } else if (tab === 'rooms') {
                 showRoomsScreen();
@@ -768,6 +897,10 @@
 
         function closeRoomDetail() {
             document.getElementById('roomDetailModal').classList.add('hidden');
+        }
+
+        function closeMatchModal() {
+            document.getElementById('matchModal').classList.add('hidden');
         }
 
         // ==================== PROFILE ====================
@@ -790,92 +923,192 @@
             const bio = document.getElementById('profBio').value.trim();
             const gender = document.querySelector('input[name="profGender"]:checked')?.value;
 
+            if (!gender) {
+                showToast('⚠️', 'Pilih gender kamu!');
+                return;
+            }
+
             const selectedInterests = [];
             document.querySelectorAll('#interestContainer .tag-pill.selected').forEach(el => {
                 selectedInterests.push(el.dataset.interest);
             });
 
-            if (selectedInterests.length < 3) {
-                showToast('⚠️', 'Pilih minimal 3 minat!');
+            if (selectedInterests.length < 1) {
+                showToast('⚠️', 'Pilih minimal 1 minat!');
                 return;
             }
 
-            const chatDuration = document.querySelector('input[name="chatDuration"]:checked')?.value || '24';
+            const chatDuration = parseInt(document.querySelector('input[name="chatDuration"]:checked')?.value || '24');
 
             const profile = {
                 token: currentToken,
-                name, age, gender, location, bio,
+                name,
+                age,
+                gender,
+                location: location.trim().toLowerCase(), // normalize
+                bio,
                 interests: selectedInterests,
-                chatDuration: parseInt(chatDuration),
+                chatDuration,
                 createdAt: new Date().toISOString()
             };
 
             localStorage.setItem(STORAGE_PROFILES + '_' + currentToken, JSON.stringify(profile));
+
+            // Create demo profiles if in demo mode
+            if (demoMode) {
+                createDemoProfiles(gender);
+            }
+
             showToast('✅', 'Profil berhasil disimpan!');
             showDashboard();
+        }
+
+        // ==================== DEMO PROFILES ====================
+        function createDemoProfiles(userGender) {
+            const otherGender = userGender === 'pria' ? 'wanita' : 'pria';
+            const demoNames = {
+                'pria': ['Raka', 'Dimas', 'Fajar', 'Andi', 'Bayu'],
+                'wanita': ['Sari', 'Putri', 'Maya', 'Dian', 'Rina']
+            };
+
+            // Create 3 demo profiles with overlapping interests
+            const demoProfiles = [
+                {
+                    token: 'demo_user_1',
+                    name: demoNames[otherGender][0],
+                    age: 25,
+                    gender: otherGender,
+                    location: 'jakarta',
+                    bio: 'Suka traveling dan kuliner!',
+                    interests: ['traveling', 'kuliner', 'film', 'musik'],
+                    chatDuration: 24,
+                    createdAt: new Date().toISOString(),
+                    isDemo: true
+                },
+                {
+                    token: 'demo_user_2',
+                    name: demoNames[otherGender][1],
+                    age: 23,
+                    gender: otherGender,
+                    location: 'jakarta',
+                    bio: 'Foodie dan suka nonton',
+                    interests: ['kuliner', 'film', 'memasak', 'fotografi'],
+                    chatDuration: 72,
+                    createdAt: new Date().toISOString(),
+                    isDemo: true
+                },
+                {
+                    token: 'demo_user_3',
+                    name: demoNames[otherGender][2],
+                    age: 27,
+                    gender: otherGender,
+                    location: 'bandung',
+                    bio: 'Suka alam dan olahraga',
+                    interests: ['alam', 'olahraga', 'traveling', 'fotografi'],
+                    chatDuration: 24,
+                    createdAt: new Date().toISOString(),
+                    isDemo: true
+                }
+            ];
+
+            demoProfiles.forEach(dp => {
+                localStorage.setItem(STORAGE_PROFILES + '_' + dp.token, JSON.stringify(dp));
+            });
+
+            showToast('🧪', 'Profil demo telah dibuat!');
         }
 
         // ==================== MATCHING ALGORITHM ====================
         function getAllProfiles() {
             const profiles = [];
+            const keysToRemove = [];
+
             for (let i = 0; i < localStorage.length; i++) {
                 const key = localStorage.key(i);
                 if (key.startsWith(STORAGE_PROFILES + '_')) {
-                    const profile = JSON.parse(localStorage.getItem(key));
-                    if (profile.token !== currentToken) {
-                        profiles.push(profile);
+                    try {
+                        const profile = JSON.parse(localStorage.getItem(key));
+                        if (profile && profile.token !== currentToken) {
+                            profiles.push(profile);
+                        }
+                    } catch(e) {
+                        keysToRemove.push(key);
                     }
                 }
             }
+
+            // Clean up invalid keys
+            keysToRemove.forEach(k => localStorage.removeItem(k));
+
             return profiles;
         }
 
         function calculateCompatibility(myProfile, otherProfile) {
             let score = 0;
             let maxScore = 0;
+            let breakdown = {};
 
-            // 1. Gender compatibility (must be opposite)
-            if (myProfile.gender !== otherProfile.gender) {
+            // 1. Gender compatibility
+            const genderMatch = myProfile.gender !== otherProfile.gender;
+            if (genderMatch) {
                 score += 30;
             }
             maxScore += 30;
+            breakdown.gender = { matched: genderMatch, score: genderMatch ? 30 : 0, max: 30 };
 
-            // 2. Age similarity (within 5 years = full points, degrading)
-            const ageDiff = Math.abs(myProfile.age - otherProfile.age);
-            if (ageDiff <= 5) {
-                score += 25;
-            } else if (ageDiff <= 10) {
-                score += 15;
-            } else if (ageDiff <= 15) {
-                score += 5;
-            }
+            // 2. Age similarity
+            const ageDiff = Math.abs((myProfile.age || 25) - (otherProfile.age || 25));
+            let ageScore = 0;
+            if (ageDiff <= 3) ageScore = 25;
+            else if (ageDiff <= 5) ageScore = 20;
+            else if (ageDiff <= 10) ageScore = 15;
+            else if (ageDiff <= 15) ageScore = 8;
+            else ageScore = 3;
+            score += ageScore;
             maxScore += 25;
+            breakdown.age = { diff: ageDiff, score: ageScore, max: 25 };
 
-            // 3. Location match (case insensitive)
-            if (myProfile.location && otherProfile.location) {
-                const myLoc = myProfile.location.toLowerCase();
-                const theirLoc = otherProfile.location.toLowerCase();
+            // 3. Location match
+            let locationScore = 0;
+            const myLoc = (myProfile.location || '').trim().toLowerCase();
+            const theirLoc = (otherProfile.location || '').trim().toLowerCase();
+
+            if (myLoc && theirLoc) {
                 if (myLoc === theirLoc) {
-                    score += 25;
+                    locationScore = 25;
                 } else if (myLoc.includes(theirLoc) || theirLoc.includes(myLoc)) {
-                    score += 18;
+                    locationScore = 18;
+                } else if (myLoc.split(' ').some(w => theirLoc.split(' ').some(tw => w === tw && w.length > 2))) {
+                    locationScore = 12;
                 } else {
-                    score += 5;
+                    locationScore = 5; // still give some points
                 }
             }
+            score += locationScore;
             maxScore += 25;
+            breakdown.location = { score: locationScore, max: 25 };
 
-            // 4. Shared interests
-            const sharedInterests = myProfile.interests.filter(i => otherProfile.interests.includes(i));
-            const totalUnique = new Set([...myProfile.interests, ...otherProfile.interests]).size;
-            const interestRatio = totalUnique > 0 ? sharedInterests.length / totalUnique : 0;
-            score += interestRatio * 20;
+            // 4. Shared interests - use overlap ratio instead of Jaccard for better matching
+            const myInterests = (myProfile.interests || []).map(i => i.toLowerCase());
+            const theirInterests = (otherProfile.interests || []).map(i => i.toLowerCase());
+            const shared = myInterests.filter(i => theirInterests.includes(i));
+
+            // Score based on overlap with my interests (more forgiving)
+            let interestScore = 0;
+            if (myInterests.length > 0) {
+                const overlapRatio = shared.length / myInterests.length;
+                interestScore = Math.round(overlapRatio * 20);
+            }
+            score += interestScore;
             maxScore += 20;
+            breakdown.interests = { shared, myTotal: myInterests.length, theirTotal: theirInterests.length, score: interestScore, max: 20 };
 
-            const percentage = Math.round((score / maxScore) * 100);
+            const percentage = maxScore > 0 ? Math.round((score / maxScore) * 100) : 0;
+
             return {
                 score: percentage,
-                sharedInterests,
+                breakdown,
+                sharedInterests: shared,
                 ageDiff
             };
         }
@@ -893,14 +1126,31 @@
             document.getElementById('matchResults').classList.add('hidden');
             document.getElementById('noMatchResult').classList.add('hidden');
 
-            // Simulate searching
             const btn = document.querySelector('#matchButtonArea > button');
             btn.classList.add('opacity-50', 'cursor-not-allowed');
 
+            const statusText = document.getElementById('matchingText');
+            const steps = [
+                'Menganalisis profilmu...',
+                'Mencari pengguna lain...',
+                'Menghitung kecocokan...',
+                'Menyiapkan hasil...'
+            ];
+
+            let stepIndex = 0;
+            const stepInterval = setInterval(() => {
+                if (stepIndex < steps.length) {
+                    statusText.textContent = steps[stepIndex];
+                    stepIndex++;
+                }
+            }, 600);
+
             setTimeout(() => {
+                clearInterval(stepInterval);
+
                 const allProfiles = getAllProfiles();
 
-                // Calculate compatibility with each profile
+                // Calculate compatibility
                 const results = allProfiles.map(p => ({
                     profile: p,
                     ...calculateCompatibility(myProfile, p)
@@ -909,11 +1159,14 @@
                 // Sort by score descending
                 results.sort((a, b) => b.score - a.score);
 
-                // Filter: minimum 40% compatibility
-                const matches = results.filter(r => r.score >= 40);
+                // Lower threshold to 20% to show more results
+                const matches = results.filter(r => r.score >= 20);
 
                 document.getElementById('matchingStatus').classList.add('hidden');
                 btn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+                // Update debug info
+                updateDebugInfo(myProfile, allProfiles, results);
 
                 if (matches.length > 0) {
                     document.getElementById('matchResults').classList.remove('hidden');
@@ -927,21 +1180,66 @@
                                 </div>
                                 <div class="flex-1 min-w-0">
                                     <div class="flex items-center justify-between">
-                                        <h3 class="font-bold text-lg">${m.profile.name || 'Anonim'}</h3>
-                                        <div class="px-2.5 py-0.5 rounded-full text-xs font-bold ${m.score >= 70 ? 'bg-emerald-500/20 text-emerald-400' : m.score >= 50 ? 'bg-yellow-500/20 text-yellow-400' : 'bg-orange-500/20 text-orange-400'}">
+                                        <h3 class="font-bold text-lg truncate">${m.profile.name || 'Anonim'} ${m.profile.isDemo ? '<span class="text-[10px] bg-purple-500/30 text-purple-300 px-1.5 py-0.5 rounded ml-1">Demo</span>' : ''}</h3>
+                                        <div class="px-2.5 py-0.5 rounded-full text-xs font-bold flex-shrink-0 ml-2 ${m.score >= 70 ? 'bg-emerald-500/20 text-emerald-400' : m.score >= 50 ? 'bg-yellow-500/20 text-yellow-400' : m.score >= 30 ? 'bg-orange-500/20 text-orange-400' : 'bg-white/10 text-white/40'}">
                                             ${m.score}%
                                         </div>
                                     </div>
-                                    <p class="text-sm text-white/50">${m.profile.age || '?'} tahun • ${m.profile.location || '-'}</p>
-                                    <p class="text-xs text-white/40 mt-1">Minat bersama: ${m.sharedInterests.map(i => getInterestEmoji(i) + ' ' + i).join(', ') || '-'}</p>
+                                    <p class="text-sm text-white/50">${m.profile.age || '?'} tahun • 📍 ${m.profile.location || '-'}</p>
+                                    ${m.sharedInterests.length > 0 ? `<p class="text-xs text-purple-400 mt-1">Minat bersama: ${m.sharedInterests.map(i => getInterestEmoji(i) + ' ' + i).join(', ')}</p>` : '<p class="text-xs text-white/30 mt-1">Tidak ada minat yang sama</p>'}
+                                    <div class="compatibility-bar mt-2">
+                                        <div class="compatibility-fill ${m.score >= 70 ? 'bg-emerald-500' : m.score >= 50 ? 'bg-yellow-500' : m.score >= 30 ? 'bg-orange-500' : 'bg-white/20'}" style="width: ${m.score}%"></div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     `).join('');
                 } else {
                     document.getElementById('noMatchResult').classList.remove('hidden');
+                    showNoMatchReason(allProfiles, myProfile);
                 }
-            }, 2000);
+            }, 2500);
+        }
+
+        function showNoMatchReason(allProfiles, myProfile) {
+            const container = document.getElementById('noMatchReason');
+
+            if (allProfiles.length === 0) {
+                container.innerHTML = `
+                    <p>❌ Belum ada pengguna lain di database</p>
+                    <p class="mt-2">Cara testing:</p>
+                    <ul class="text-left list-disc list-inside space-y-1 mt-1">
+                        <li>Gunakan Mode Demo di bawah</li>
+                        <li>Atau buka di browser lain dengan akun berbeda</li>
+                    </ul>
+                `;
+            } else {
+                container.innerHTML = `
+                    <p>📋 Ditemukan ${allProfiles.length} pengguna lain, tapi belum ada yang cocok</p>
+                    <p class="mt-1 text-xs">Tips: Pilih minat yang lebih banyak untuk meningkatkan kecocokan</p>
+                `;
+            }
+        }
+
+        function updateDebugInfo(myProfile, allProfiles, results) {
+            const panel = document.getElementById('debugPanel');
+            const content = document.getElementById('debugContent');
+
+            if (!panel.classList.contains('hidden')) {
+                content.innerHTML = `
+                    <p>📊 Profil ditemukan: ${allProfiles.length}</p>
+                    <p>🎯 Minat kamu: ${(myProfile.interests || []).join(', ')}</p>
+                    <p>📍 Lokasi: ${myProfile.location}</p>
+                    ${results.slice(0, 3).map(r => `
+                        <p class="mt-1">── ${r.profile.name}: ${r.score}% (Gender: ${r.breakdown.gender.matched ? '✅' : '❌'}, Lokasi: ${r.breakdown.location.score}/${r.breakdown.location.max}, Minat: ${r.breakdown.interests.score}/${r.breakdown.interests.max})</p>
+                    `).join('')}
+                `;
+            }
+        }
+
+        function toggleDebug() {
+            const panel = document.getElementById('debugPanel');
+            panel.classList.toggle('hidden');
         }
 
         function getInterestEmoji(interest) {
@@ -956,15 +1254,17 @@
         // ==================== MATCH & ROOM CREATION ====================
         function initiateMatch(token, score) {
             const theirProfile = JSON.parse(localStorage.getItem(STORAGE_PROFILES + '_' + token));
-            if (!theirProfile) return;
+            if (!theirProfile) {
+                showToast('❌', 'Profil tidak ditemukan');
+                return;
+            }
 
             lastMatchedProfile = theirProfile;
 
             // Create unique room ID
-            const roomId = generateToken().replace(/-/g, '').substring(0, 12);
+            const roomId = 'room_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 8);
             const myProfile = JSON.parse(localStorage.getItem(STORAGE_PROFILES + '_' + currentToken));
 
-            // Create room
             const room = {
                 id: roomId,
                 token1: currentToken,
@@ -982,9 +1282,6 @@
 
             lastCreatedRoomId = roomId;
 
-            // Update stats
-            updateStat('matches');
-
             // Show match modal
             document.getElementById('matchModal').classList.remove('hidden');
             document.getElementById('matchModalMyAvatar').textContent = myProfile.name ? myProfile.name[0].toUpperCase() : '?';
@@ -992,12 +1289,7 @@
             document.getElementById('matchModalDesc').textContent = `Kocok ${score}% dengan ${theirProfile.name || 'Anonim'} dari ${theirProfile.location || '-'}`;
 
             createConfetti();
-
             showToast('🎉', `Kamu cocok dengan ${theirProfile.name || 'Anonim'}!`);
-        }
-
-        function closeMatchModal() {
-            document.getElementById('matchModal').classList.add('hidden');
         }
 
         function openMatchRoomFromModal() {
@@ -1032,14 +1324,13 @@
                     <div class="text-center py-16">
                         <div class="text-5xl mb-4">💌</div>
                         <h3 class="text-lg font-bold mb-2">Belum Ada Room</h3>
-                        <p class="text-white/40 text-sm">Match dengan seseorang untuk membuat room chat!</p>
-                        <button onclick="showDashboard()" class="mt-4 px-6 py-2 gradient-rose rounded-xl text-sm font-semibold">Cari Match</button>
+                        <p class="text-white/40 text-sm mb-4">Match dengan seseorang untuk membuat room chat!</p>
+                        <button onclick="showDashboard()" class="px-6 py-2.5 gradient-rose rounded-xl text-sm font-semibold">Cari Match</button>
                     </div>
                 `;
                 return;
             }
 
-            // Sort: active first, then by expiry
             rooms.sort((a, b) => {
                 const aActive = isRoomActive(a) ? 0 : 1;
                 const bActive = isRoomActive(b) ? 0 : 1;
@@ -1053,6 +1344,7 @@
                 const isActive = isRoomActive(room);
                 const timeLeft = getTimeLeft(room);
                 const messages = JSON.parse(localStorage.getItem(STORAGE_MESSAGES + '_' + room.id) || '[]');
+                const lastMsg = messages[messages.length - 1];
 
                 return `
                     <div class="room-card glass rounded-2xl p-4 cursor-pointer ${isActive ? '' : 'expired'}" onclick="${isActive ? `openChatRoom('${room.id}')` : `showRoomDetail('${room.id}')`}">
@@ -1063,10 +1355,11 @@
                             </div>
                             <div class="flex-1 min-w-0">
                                 <div class="flex items-center justify-between">
-                                    <h3 class="font-bold">${partner ? (partner.name || 'Anonim') : 'Pengguna'}</h3>
-                                    <span class="text-xs ${isActive ? 'text-emerald-400' : 'text-gray-500'}">${isActive ? 'Aktif' : 'Kadaluarsa'}</span>
+                                    <h3 class="font-bold truncate">${partner ? (partner.name || 'Anonim') : 'Pengguna'} ${partner?.isDemo ? '<span class="text-[10px] bg-purple-500/30 text-purple-300 px-1 py-0.5 rounded ml-1">Demo</span>' : ''}</h3>
+                                    <span class="text-xs ${isActive ? 'text-emerald-400' : 'text-gray-500'} flex-shrink-0 ml-2">${isActive ? 'Aktif' : 'Kadaluarsa'}</span>
                                 </div>
                                 <p class="text-sm text-white/40">${partner ? partner.location || '' : ''} • ${room.compatibility}% cocok</p>
+                                ${lastMsg ? `<p class="text-xs text-white/30 truncate mt-1">"${lastMsg.text}"</p>` : ''}
                                 <div class="flex items-center justify-between mt-2">
                                     <p class="text-xs text-white/30">${messages.length} pesan</p>
                                     ${isActive ? `<p class="text-xs text-rose-400">${timeLeft}</p>` : '<p class="text-xs text-gray-500">Sudah kadaluarsa</p>'}
@@ -1096,7 +1389,7 @@
                     <div class="w-20 h-20 mx-auto rounded-full bg-gradient-to-br ${partner && partner.gender === 'pria' ? 'from-blue-500 to-indigo-600' : 'from-rose-500 to-pink-600'} flex items-center justify-center text-3xl font-bold mb-3">
                         ${partner ? (partner.name ? partner.name[0].toUpperCase() : '?') : '?'}
                     </div>
-                    <h3 class="text-xl font-bold">${partner ? (partner.name || 'Anonim') : 'Pengguna'}</h3>
+                    <h3 class="text-xl font-bold">${partner ? (partner.name || 'Anonim') : 'Pengguna'} ${partner?.isDemo ? '<span class="text-xs bg-purple-500/30 text-purple-300 px-1.5 py-0.5 rounded ml-1">Demo</span>' : ''}</h3>
                     <p class="text-white/40 text-sm">${partner ? `${partner.age || '?'} tahun • ${partner.location || '-'}` : 'Data tidak tersedia'}</p>
                 </div>
 
@@ -1132,7 +1425,7 @@
                         💬 Buka Chat
                     </button>
                 ` : `
-                    <div class="text-center text-white/30 text-sm">Room ini sudah kadaluarsa dan tidak bisa diakses lagi</div>
+                    <div class="text-center text-white/30 text-sm">Room ini sudah kadaluarsa</div>
                 `}
             `;
 
@@ -1204,7 +1497,6 @@
                 clearInterval(chatTimerInterval);
                 chatTimerInterval = null;
             }
-            // Refresh rooms if coming from there
             renderRooms();
         }
 
@@ -1261,13 +1553,10 @@
 
             localStorage.setItem(STORAGE_MESSAGES + '_' + activeRoomId, JSON.stringify(messages));
 
-            // Update total messages stat
-            updateStat('messages');
-
             input.value = '';
             renderChatMessages(activeRoomId);
 
-            // Simulate reply after delay
+            // Simulate reply
             setTimeout(() => simulateReply(activeRoomId), 2000 + Math.random() * 3000);
         }
 
@@ -1286,7 +1575,7 @@
                 'Setuju banget! 👍',
                 'Seru banget! ✨',
                 'Oh gitu, aku belum pernah coba sih',
-                'Wah keren! Aku jarang ketemu orang yang suka hal yang sama',
+                'Wah keren!',
                 'Lagi ngapain sekarang?',
                 'Kamu orangnya asik ya 😄'
             ];
@@ -1320,7 +1609,6 @@
                     chatTimerInterval = null;
                     showToast('⏰', 'Waktu room habis! Pesan akan dihapus.');
 
-                    // Auto delete messages
                     setTimeout(() => {
                         localStorage.removeItem(STORAGE_MESSAGES + '_' + activeRoomId);
                         closeChatRoom();
@@ -1350,7 +1638,6 @@
                 document.getElementById('dashAvatar').textContent = myProfile.name ? myProfile.name[0].toUpperCase() : '?';
             }
 
-            // Stats
             const rooms = getMyRooms();
             const activeRooms = rooms.filter(r => isRoomActive(r));
 
@@ -1362,13 +1649,6 @@
             document.getElementById('statMatches').textContent = rooms.length;
             document.getElementById('statRooms').textContent = activeRooms.length;
             document.getElementById('statMessages').textContent = totalMessages;
-        }
-
-        function updateStat(type) {
-            const key = 'sm_stat_' + type + '_' + currentToken;
-            let val = parseInt(localStorage.getItem(key) || '0');
-            val++;
-            localStorage.setItem(key, val.toString());
         }
 
         // ==================== UTILITIES ====================
@@ -1383,7 +1663,6 @@
             document.getElementById('toastIcon').textContent = icon;
             document.getElementById('toastText').textContent = text;
             toast.classList.remove('hidden');
-            toast.querySelector('div').classList.add('slide-up');
 
             setTimeout(() => {
                 toast.classList.add('hidden');
@@ -1423,17 +1702,17 @@
         }
 
         function resetAll() {
-            if (!confirm('Yakin ingin menghapus SEMUA data? Token akan diganti.')) return;
+            if (!confirm('Yakin ingin menghapus SEMUA data?')) return;
 
-            // Clear all related data
-            for (let i = localStorage.length - 1; i >= 0; i--) {
+            const keysToRemove = [];
+            for (let i = 0; i < localStorage.length; i++) {
                 const key = localStorage.key(i);
                 if (key.startsWith('sm_')) {
-                    localStorage.removeItem(key);
+                    keysToRemove.push(key);
                 }
             }
+            keysToRemove.forEach(k => localStorage.removeItem(k));
 
-            // Generate new token
             localStorage.removeItem(STORAGE_CURRENT_TOKEN);
             currentToken = null;
             activeRoomId = null;
@@ -1442,12 +1721,29 @@
             showToast('🔄', 'Semua data telah direset');
         }
 
+        function exportAllData() {
+            const data = {};
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (key.startsWith('sm_')) {
+                    data[key] = localStorage.getItem(key);
+                }
+            }
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'secret-match-data.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('📤', 'Data berhasil diexport!');
+        }
+
         // ==================== AUTO CLEANUP ====================
         function cleanupExpiredRooms() {
             const rooms = JSON.parse(localStorage.getItem(STORAGE_ROOMS) || '[]');
             const activeRooms = rooms.filter(r => {
                 if (!isRoomActive(r)) {
-                    // Delete messages
                     localStorage.removeItem(STORAGE_MESSAGES + '_' + r.id);
                     return false;
                 }
@@ -1459,7 +1755,6 @@
             }
         }
 
-        // Run cleanup every minute
         setInterval(cleanupExpiredRooms, 60000);
 
         // ==================== INIT ====================
@@ -1471,3 +1766,4 @@
     </script>
 </body>
 </html>
+
